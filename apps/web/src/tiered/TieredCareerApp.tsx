@@ -15,6 +15,7 @@ import { Forecast } from "./TieredForecast.js";
 import { RecoveredNote, RecoveryOffer } from "./TieredRecovery.js";
 import { ClubBanner, ClubKit, MatchUp, PlayerShirt } from "../world/ClubArt.js";
 import { PlayerPortrait } from "../world/PlayerPortrait.js";
+import { setRedheads } from "../world/player-visuals.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import { SupportNotes } from "../about/support.js";
 import { takeFinishedMatch } from "./tiered-link.js";
@@ -176,6 +177,7 @@ export function TieredCareerApp() {
   const restoreFocus = useRef<string | null>(null);
   const toTop = useRef(false);
   const [view, setView] = useState<TieredView | null>(null);
+  useEffect(() => () => setRedheads("career", null), []);
   const [clubs, setClubs] = useState<TieredClubChoice[]>([]);
   // Owner item 272: whether a new career starts with the altered names of real clubs and players (the default) or invented ones.
   const [realNames, setRealNames] = useState(true);
@@ -325,6 +327,7 @@ export function TieredCareerApp() {
       return null;
     }
     if (reply.view) {
+      setRedheads("career", reply.view.redheads ?? []);
       setView(reply.view);
       setHistory(null);
     }
@@ -640,7 +643,7 @@ export function TieredCareerApp() {
               toggle={(id) => pickXi(xi.includes(id) ? xi.filter((x) => x !== id) : [...xi, id])} 
               // The computer's pick is already in its batting order, so nothing is asked for it.
               suggest={async (ids) => (!um?.order && um?.suggested.every((id) => ids.includes(id)) ? um.suggested : (await suggest(ids, true))?.eleven.playerIds ?? null)}
-              pitch={v.pitch} name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
+              pitch={v.pitch} modelId={v.modelId} name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
           </Suspense>
           {um && (
             <>
@@ -726,7 +729,7 @@ export function TieredCareerApp() {
                   {lines.map((r) => (
                     <tr key={r.fixtureId} className={r.involvesUser ? "managed-fixture" : undefined}>
                       <td className="num">{r.round}</td><td>{day(r.date)}</td><td>{r.text}</td>
-                      <td>{r.kept ? <button type="button" id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
+                      <td>{r.kept ? <button type="button" style={{ whiteSpace: "nowrap" }} id={`tiered-replay-${r.fixtureId}`} disabled={busy} aria-label={`View replay, round ${r.round}: ${r.text}`} onClick={() => void openReplay(r.fixtureId, `tiered-replay-${r.fixtureId}`)}>View replay</button> : "Not kept"}</td>
                       <td>{r.kept ? "Kept in this save" : r.washedOut ? "No ball bowled" : NOT_KEPT}</td>
                     </tr>
                   ))}
@@ -854,6 +857,7 @@ export function TieredCareerApp() {
               <dt>Listed captain (club list only)</dt>
               <dd data-testid="tiered-listed-captain">{v.nameLayer.club.listedCaptain}. For information only: this is not the game's captain{v.nameLayer.club.listedCaptainInSquad ? "" : ", and is not in this squad"}.{v.morale ? " The game's captain is shown under Morale." : ""}</dd>
             </dl>
+            {v.nameLayer.history && <div data-testid="tiered-club-history"><h4>Club history</h4><ul>{v.nameLayer.history.map((line) => <li key={line}>{line}</li>)}</ul></div>}
             <div className="table-wrap">
               <table className="data-table" data-testid="tiered-listed-players">
                 <caption>Starting players' list details</caption>
@@ -1077,6 +1081,13 @@ export function TieredCareerApp() {
           </dl>
         </section>
         {p.morale && <Suspense fallback={null}><PlayerMorale morale={p.morale} /></Suspense>}
+        {p.quirk && (
+          <section className="career-panel" aria-labelledby="tiered-player-quirk-heading" data-testid="tiered-player-quirk">
+            <h3 id="tiered-player-quirk-heading">Quirk</h3>
+            <p>{p.quirk.quirk}</p>
+            {p.quirk.freak && <p data-testid="tiered-player-freak">{p.quirk.freak}</p>}
+          </section>
+        )}
         {p.traits && <Suspense fallback={null}><PlayerTraits traits={p.traits} /></Suspense>}
         <section className="career-panel" aria-labelledby="tiered-player-club">
           <h3 id="tiered-player-club">Club statistics</h3>
@@ -1145,7 +1156,7 @@ export function TieredCareerApp() {
             <legend>Names</legend>
             <label><input type="checkbox" checked={realNames} disabled={busy} data-testid="tiered-names-default" onChange={(e) => void chooseNames(e.target.checked)} /> Use altered names of real clubs and players</label>
             <p data-testid="tiered-names-note">{realNames
-              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. The names change nothing in a match. Six star players also start in tier 1: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Julian Penwright (Hobart), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors)."
+              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. Brighton Dads and Lads, in tier 3, have their own names. The names change nothing in a match. Six star players also start: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors) in tier 1, and Julian Penwright at Brighton."
               : "Every club and player has an invented name, and there are no star players."} Saved careers keep the names they were started with.</p>
           </fieldset>
           <fieldset data-testid="tiered-world">

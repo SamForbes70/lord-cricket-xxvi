@@ -1,4 +1,4 @@
-import { clubColours, clubDesign, type CollarId, type PatternId } from "./designs.js";
+import { CLUB_CAPS, clubColours, clubDesign, type CollarId, type PatternId } from "./designs.js";
 import { clubPalette, colourDistance, contrast, fromHsl, inkOn, luminance, toHsl, type ClubPalette } from "./palette.js";
 
 /**
@@ -13,6 +13,8 @@ export type Kit = {
   /** The number and lettering colour, always at least 4.5 to 1 on the shirt's base colour. */
   ink: string; inkEdge: string;
   pattern: PatternId; collar: CollarId; palette: ClubPalette;
+  /** The cap's own colours, for a club whose cap is not in its shirt's. */
+  cap?: (typeof CLUB_CAPS)[string];
 };
 
 export const SHIRT = {
@@ -35,6 +37,7 @@ export function clubKit(teamId: string, name: string, colours: readonly string[]
   return {
     which, base, light: home ? p.bright : "#ffffff", dark: home ? p.deep : p.trimDark, second, accent: p.accent, print, printLine: home ? p.accent : p.main, ink,
     inkEdge: luminance(ink) > 0.4 ? p.night : "#ffffff", pattern: d.pattern, collar: d.collar, palette: p,
+    ...(Object.hasOwn(CLUB_CAPS, name.trim()) ? { cap: CLUB_CAPS[name.trim()]! } : {}),
   };
 }
 

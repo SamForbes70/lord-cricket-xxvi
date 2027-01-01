@@ -91,8 +91,12 @@ for (const size of SIZES) {
       await expect(squad.getByText(/strike rate \d+/).first()).toBeVisible();
       await expect(squad.getByText(/economy rate \d+\.\d/).first()).toBeVisible();
       await expect(squad.getByText(/^\d+(\.\d)? overs? in 7 days$/).first()).toBeVisible();
-      // Tiredness does nothing in a career, and the stamina rating is not used by a career's match engine.
-      await expect(squad.getByText(/fresh|tired|stamina/i)).toHaveCount(0);
+      // Tiredness counts in a new career: every player's is shown, bowling has tired somebody, and bowlers show their stamina.
+      const tired = await squad.locator(":scope > li .pick-now").allTextContents();
+      expect(tired.length).toBeGreaterThan(15);
+      for (const t of tired) expect(t).toMatch(/Fresh|Match fit|Heavy workload|Very tired/);
+      expect(tired.some((t) => /Match fit|Heavy workload|Very tired/.test(t))).toBe(true);
+      expect(tired.some((t) => /Stamina \d+/.test(t))).toBe(true);
       await expect(squad.getByTestId("player-form-word").filter({ hasText: /In form|Steady|Out of form/ }).first()).toBeVisible();
       await fits(page);
       await shot(page, "tiered", "[data-testid=selection-match]");

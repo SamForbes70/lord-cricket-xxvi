@@ -12,6 +12,16 @@ export type Format = "T20" | "ODI" | "RED_BALL";
 
 const SKIN = ["#f1c9a5", "#e0ac83", "#c68b5f", "#a86e45", "#7d4f30", "#5a3824"] as const;
 const HAIR = ["#1d1611", "#3b2a1c", "#6b4a2b", "#a7783f", "#c9a26b", "#2b2b2b", "#8a8a86"] as const;
+/** Brighton's two redheads (owner request 22): fair, freckled and very red. Nobody else is ever given these. */
+export const RED_HAIR = "#cf4217", RED_SKIN = "#f6d3b8";
+/**
+ * Whose hair that is, by player id, for the match on the screen and for the three-tier career that is open. An id means somebody
+ * else in another world, so each screen says who it has, and takes it back when it closes. The career's own word goes first.
+ */
+const redheads: Record<"career" | "match", ReadonlySet<string> | null> = { career: null, match: null };
+export const setRedheads = (screen: keyof typeof redheads, ids: readonly string[] | null): void => { redheads[screen] = ids && new Set(ids); };
+export const isRedhead = (playerId: string): boolean => (redheads.career ?? redheads.match)?.has(playerId) ?? false;
+
 export type Headgear = "HELMET" | "CAP" | "NONE";
 export type PortraitSpec = {
   skin: string;
@@ -24,6 +34,7 @@ export type PortraitSpec = {
   /** Small, stable variation so faces in a squad are not identical. */
   faceWidth: number;
   browTilt: number;
+  freckles?: true;
 };
 
 function fnv(text: string): number {
@@ -47,16 +58,19 @@ export function portraitSpec(playerId: string, role: string, kit: readonly strin
   const headgear: Headgear = role === "KEEPER" ? "HELMET" : role === "BOWLER" ? "CAP" : (["HELMET", "CAP", "NONE"] as const)[(h >>> 20) % 3]!;
   // The all-time greats are real people, so nothing is guessed about how they looked: each is drawn as a bronze bust.
   const bronze = playerId.startsWith("great-");
+  const red = !bronze && isRedhead(playerId);
   return {
-    skin: bronze ? "#b8823c" : pick(SKIN, 0),
-    hair: bronze ? "#6f4a1c" : pick(HAIR, 5),
+    skin: red ? RED_SKIN : bronze ? "#b8823c" : pick(SKIN, 0),
+    hair: red ? RED_HAIR : bronze ? "#6f4a1c" : pick(HAIR, 5),
     hairStyle: ((h >>> 9) % 4) as 0 | 1 | 2 | 3,
     beard: (h >>> 12) % 5 === 0,
-    headgear,
+    // Under a helmet nobody would know.
+    headgear: red ? "NONE" : headgear,
     shirt: colour(kit[0], "#2f4f4f"),
     trim: colour(kit[1], "#f0f0f0"),
     faceWidth: 15 + ((h >>> 14) % 4),
     browTilt: ((h >>> 17) % 3) - 1,
+    ...(red ? { freckles: true as const } : {}),
   };
 }
 

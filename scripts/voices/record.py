@@ -39,6 +39,14 @@ RESPELLED = {
     # The owner's names for new cricketers: REJ-en-ald and pa-HEE-ree. Parnham (PARN-um) and Baley (BAY-lee) come out right.
     "Regenald": "Rejjenald",
     "Pahiry": "Pahiri",
+    "Club XI won": "Club Eleven won",
+    "1929/30": "nineteen twenty-nine thirty",
+    "Bluey": "Blooey",
+    "Geelong": "Jillong",
+    "Ranga": "Rang-a",
+    "ranga": "rang-a",
+    "Bastard": "Barstard",
+    "bastard": "barstard",
 }
 # Where no spelling gives the sound, the sounds themselves: as the voice has them, and as they should be.
 RESOUNDED = {"pahˈiəɹi": "pahˈiːɹi"}

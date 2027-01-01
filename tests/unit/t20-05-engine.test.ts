@@ -68,7 +68,7 @@ describe("calibrated-t20-05 is registered for new exhibitions only", () => {
     expect(MODEL).toMatchObject({ gameplay: false, t20ExhibitionGameplay: false, oneDayGameplay: false });
     expect(PACK.manifest.status).toBe("FINAL");
     expect(isT20ExhibitionModel(MODEL)).toBe(false);
-    expect(Object.values(MODEL_REGISTRY).filter((m) => m.bowlingPack !== null).map((m) => m.modelId)).toEqual(["calibrated-t20-05"]);
+    expect(Object.values(MODEL_REGISTRY).filter((m) => m.bowlingPack !== null).map((m) => m.modelId)).toEqual(["calibrated-t20-05", "calibrated-t20-06"]);
   });
   it("is named by LC_T20_SETUP_V4 alone, and V4 names nothing else", () => {
     const request = requestFor(seededCase(0, 0));

@@ -7,12 +7,18 @@
  *   node --import tsx scripts/names/player-likeness-soak.ts play --group result --from 1 --to 12 [--part season] [--arm new] --output <rows.jsonl>
  *   node --import tsx scripts/names/player-likeness-soak.ts judge <rows.jsonl> [<more.jsonl>]
  *
+ * With `--v27`, `play` plays a new world state V27 career as the game starts it (third name layer, third star pack, the new
+ * engine, all on auto) and `--arm` only labels the rows: it is how two revisions are compared on the same seeds, the older
+ * one's rows as `today`. `clubs <teamId,...> <rows.jsonl>...` then gives those clubs' results and the spread in each tier.
+ *
  * `play` skips a seed, arm and part already in its output file, so it can be stopped and started again. `ratings` and `judge`
  * exit 1 when a mark fails. Nothing is written to the repository.
  */
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { Player, WorldPack } from "@lcxxvi/contracts";
-import { PERSISTENT_WORLD_STATE_V24_VERSION, tierFixturePlayed, type PersistentWorldStateV24 } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V24_VERSION, PERSISTENT_WORLD_STATE_V27_VERSION, tierFixturePlayed, type PersistentWorldStateV24, type PersistentWorldStateV27, type TieredMatchDayState, type TieredSeasonCompletion } from "@lcxxvi/contracts/tiered";
+import { adviseTieredPressV1 } from "@lcxxvi/ai";
+import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { isBowlingCapable, rankedEleven } from "@lcxxvi/data";
 import { TIERED_FEATURED_PACK_V2, TIERED_FEATURED_PACK_V2_CANONICAL_SHA256, TIERED_WEATHER_CONFIG_V1, T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import {
@@ -20,6 +26,7 @@ import {
   selectSeasonXIV2, type T20Session,
 } from "@lcxxvi/simulation";
 import * as sim from "@lcxxvi/simulation/tiered";
+import { tieredCareer } from "../../tests/helpers/tiered-t20-06.js";
 
 const { marks } = JSON.parse(readFileSync(new URL("./player-likeness-marks.json", import.meta.url), "utf8")) as { marks: Record<string, number> };
 const argValue = (flag: string) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined; };
@@ -117,8 +124,32 @@ function ratings() {
 }
 
 /** For working on the rule, not judged: `finish` is each tier's clubs from first to last with their points, `callUps` the international call-ups by club. */
-type Row = Readonly<{ seed: string; arm: Arm; champions: string[]; finish?: (string | number)[][]; callUps?: Readonly<Record<string, number>>; season: { innings: number; runs: number; wickets: number; legalBalls: number }[]; cross: { upperWins: number; decided: number; matches: number }[]; seconds: number }>;
+type Row = Readonly<{ seed: string; arm: Arm; champions: string[]; finish?: (string | number)[][]; callUps?: Readonly<Record<string, number>>; table?: TableRow[][]; season: { innings: number; runs: number; wickets: number; legalBalls: number }[]; cross: { upperWins: number; decided: number; matches: number }[]; seconds: number }>;
+type TableRow = Readonly<{ teamId: string; rank: number; wins: number; losses: number; points: number }>;
 type PartRow = Partial<Row> & Readonly<{ seed: string; arm: Arm; part: Part; seconds: number }>;
+
+const figuresOf = (completions: readonly TieredSeasonCompletion[]) => {
+  const innings = completions.filter(tierFixturePlayed).flatMap((c) => c.scorecard.innings);
+  const sum = (k: "runs" | "wickets" | "legalBalls") => innings.reduce((a, i) => a + i[k], 0);
+  return { innings: innings.length, runs: sum("runs"), wickets: sum("wickets"), legalBalls: sum("legalBalls") };
+};
+
+/** One season of a career as the game starts it. The club the user has is in tier 2 and is played by the computer. */
+function playSeedV27(seed: string, arm: Arm, part: Part): PartRow {
+  const started = Date.now();
+  const opening = tieredCareer({ version: PERSISTENT_WORLD_STATE_V27_VERSION, names: "V3", seed, controlledTeamId: "team-12" }) as unknown as PersistentWorldStateV27;
+  const done = (figures: Partial<Row>): PartRow => ({ seed, arm, part, ...figures, seconds: Math.round((Date.now() - started) / 1000) });
+  if (part === "cross") return done({ cross: playCross(seed, opening as never, sim.tieredSelectionPositions(opening.abilities!, opening.featuredPlayers)) });
+  let state = opening as unknown as sim.TieredCareerSaveState;
+  while (!sim.isTieredSeasonFinished(state)) {
+    const steps = sim.playTieredWorldToNextMatchDaySteps({ state, nationPack, pressOfficer: adviseTieredPressV1, reviewCaptain: captainReviews } as never);
+    for (let s = steps.next(); ; s = steps.next()) if (s.done) { state = s.value.state as sim.TieredCareerSaveState; break; }
+  }
+  const { tierCompletions } = (state as unknown as TieredMatchDayState).progress;
+  const tables = TIERS.map((ids, t) => sim.tierTable(ids, tierCompletions[t] as readonly TieredSeasonCompletion[]));
+  const table = tables.map((t) => [...t].sort((a, b) => a.rank - b.rank).map(({ teamId, rank, wins, losses, points }) => ({ teamId, rank, wins, losses, points })));
+  return done({ champions: table.map((t) => t[0]!.teamId), table, season: tierCompletions.map((c) => figuresOf(c as readonly TieredSeasonCompletion[])) });
+}
 
 function playSeed(seed: string, arm: Arm, part: Part): PartRow {
   const started = Date.now();
@@ -138,11 +169,7 @@ function playSeed(seed: string, arm: Arm, part: Part): PartRow {
   const steps = sim.tieredSeasonDaySteps(input);
   let step = steps.next();
   while (!step.done) step = steps.next();
-  const season = step.value.tierCompletions.map((completions) => {
-    const innings = completions.filter(tierFixturePlayed).flatMap((c) => c.scorecard.innings);
-    const sum = (k: "runs" | "wickets" | "legalBalls") => innings.reduce((a, i) => a + i[k], 0);
-    return { innings: innings.length, runs: sum("runs"), wickets: sum("wickets"), legalBalls: sum("legalBalls") };
-  });
+  const season = step.value.tierCompletions.map(figuresOf);
   return done({ champions: step.value.tables.map((t) => t.find((x) => x.rank === 1)!.teamId), finish: step.value.tables.map((t) => [...t].sort((x, y) => x.rank - y.rank).flatMap((x) => [x.teamId, x.points])), callUps: step.value.callUpsByClub, season });
 }
 
@@ -182,7 +209,7 @@ function play() {
     if (argValue("--arm") !== undefined && argValue("--arm") !== arm) continue;
     const seed = `lcxxvi-likeness-${group}-${String(n).padStart(2, "0")}`;
     if (done.has(`${seed}|${arm}|${part}`)) continue;
-    const row = JSON.stringify(playSeed(seed, arm, part));
+    const row = JSON.stringify((process.argv.includes("--v27") ? playSeedV27 : playSeed)(seed, arm, part));
     console.log(row);
     if (output) appendFileSync(output, `${row}\n`);
   }
@@ -223,9 +250,36 @@ function judge(paths: readonly string[]) {
   }
 }
 
+/** Recorded, not judged: some clubs' results, and how far apart the clubs of each tier finish. The change is of each seed's own pair, with a 95% interval. */
+function clubs(teamIds: readonly string[], paths: readonly string[]) {
+  const rows = paths.flatMap((p) => readFileSync(p, "utf8").trim().split("\n").map((l) => JSON.parse(l) as PartRow)).filter((x) => x.part === "season");
+  const seeds = [...new Set(rows.map((x) => x.seed))].sort();
+  const tableOf = (seed: string, arm: Arm) => { const found = rows.filter((x) => x.seed === seed && x.arm === arm); if (found.length !== 1) throw new Error(`${seed} ${arm}: ${found.length} rows`); return found[0]!.table!; };
+  console.log(`${seeds.length} seeds: ${seeds[0]} to ${seeds.at(-1)}`);
+  const show = (label: string, figure: (tables: TableRow[][]) => number) => {
+    const today = seeds.map((s) => figure(tableOf(s, "today"))), now = seeds.map((s) => figure(tableOf(s, "new"))), change = now.map((v, i) => v - today[i]!);
+    const half = 1.96 * sd(change, 1) / Math.sqrt(seeds.length);
+    console.log(`${label} | ${r(mean(today))} -> ${r(mean(now))} | ${r(mean(change))} (95% ${r(mean(change) - half)} to ${r(mean(change) + half)})`);
+  };
+  for (const id of teamIds) {
+    const t = TIERS.findIndex((ids) => ids.includes(id)), row = (tables: TableRow[][]) => tables[t]!.find((x) => x.teamId === id)!;
+    show(`${id} matches won, % of decided`, (x) => 100 * row(x).wins / (row(x).wins + row(x).losses));
+    show(`${id} finishing place`, (x) => row(x).rank);
+    show(`${id} first, % of seasons`, (x) => (row(x).rank === 1 ? 100 : 0));
+    if (t > 0) show(`${id} promoted, % of seasons`, (x) => (row(x).rank <= 2 ? 100 : 0));
+    if (t < 2) show(`${id} relegated, % of seasons`, (x) => (row(x).rank >= 7 ? 100 : 0));
+  }
+  for (const t of [0, 1, 2]) {
+    show(`tier ${t + 1} spread of points between clubs (standard deviation)`, (x) => sd(x[t]!.map((c) => c.points)));
+    show(`tier ${t + 1} points, first less last`, (x) => x[t]![0]!.points - x[t]!.at(-1)!.points);
+    for (const arm of ARMS) console.log(`tier ${t + 1} promoted or first two, ${arm} | ${TIERS[t]!.map((id) => `${id} ${seeds.filter((s) => tableOf(s, arm)[t]!.slice(0, 2).some((c) => c.teamId === id)).length}`).join(", ")}`);
+  }
+}
+
 const mode = process.argv[2];
 if (mode === "ratings") ratings();
 else if (mode === "play") play();
 else if (mode === "judge") judge(process.argv.slice(3));
-else throw new Error("Give ratings, play or judge.");
+else if (mode === "clubs") clubs(process.argv[3]!.split(","), process.argv.slice(4));
+else throw new Error("Give ratings, play, judge or clubs.");
 process.exit(failed ? 1 : 0);

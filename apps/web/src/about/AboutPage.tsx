@@ -10,6 +10,11 @@ const BACK: Readonly<Record<string, string>> = {
 
 const ENGINES: readonly { id: string; used: string; check: string }[] = [
   {
+    id: "calibrated-t20-06",
+    used: "Three-tier careers with umpires who can be wrong and player reviews: every match, played or left to the computer. It is the engine below, with the three-tier world's own express bowler.",
+    check: "Checked as the engine below is. Its bowling speeds and its swing, seam and spin are design choices, not measured from real cricket.",
+  },
+  {
     id: "calibrated-t20-05",
     used: "New T20 exhibitions between the world's clubs. Each bowler chooses the ball, bowls at their own speed and tires, and the batter may pick it or be fooled. In a few matches something unusual stops play, and it can count.",
     check: "Built on the engine below. Its bowling speeds and its swing, seam and spin are design choices, not measured from real cricket.",
@@ -21,7 +26,7 @@ const ENGINES: readonly { id: string; used: string; check: string }[] = [
   },
   {
     id: "calibrated-t20-03",
-    used: "New careers, T20 tournaments, tours, auctions and scenario challenges, T20 rain and player-review matches, and T20 exhibitions with an imported roster.",
+    used: "Careers without player reviews, T20 tournaments, tours, auctions and scenario challenges, T20 rain and player-review matches, and T20 exhibitions with an imported roster.",
     check: "Calibrated against real men's T20 international ball by ball records, but it does not pass every calibration check.",
   },
   {

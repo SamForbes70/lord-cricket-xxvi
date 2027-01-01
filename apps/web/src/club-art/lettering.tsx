@@ -42,6 +42,8 @@ export function Lettering(props: { text: string; x: number; y: number; width: nu
 /** The name on a crest's ribbon: the whole name when short, or its most telling words. */
 export function ribbonName(name: string): string {
   const words = name.replace(/[^A-Za-z0-9 ]/g, "").trim().split(/\s+/).filter((w) => w !== "W");
+  // The two halves of this club are its name: the town is what can go.
+  if (words.join(" ") === "Brighton Dads and Lads") return "Dads and Lads";
   const whole = words.join(" ");
   if (whole.length <= 17 || words.length < 2) return whole.slice(0, 17);
   const last = words[words.length - 1]!;

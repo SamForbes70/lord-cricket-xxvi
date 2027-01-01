@@ -4,7 +4,9 @@
  *
  *   node --import tsx scripts/step13/hall/movers-check.ts <store>=<save id>...
  */
-import { PAVILION_CLUB_LEVELS, PAVILION_FIRST_SEASON_PAR, pavilionFeats, pavilionMeasure, pavilionPar, type PavilionFeat, type PavilionPar } from "@lcxxvi/projections";
+import { TieredWorldRepository, tieredSaveOpening } from "@lcxxvi/persistence/tiered";
+import { PAVILION_FIRST_SEASON_PAR, pavilionFeats, pavilionMeasure, pavilionPar, pavilionTierFactors, type PavilionFeat, type PavilionPar } from "@lcxxvi/projections";
+import { DiskTieredWorldStore } from "../../step5/disk-tiered-store.js";
 import { storedSeasons } from "./career-seasons.js";
 
 type Sum = { points: number; weight: number }; type Line = { tier: number; sample: number; form: Sum };
@@ -12,7 +14,9 @@ const none = (): Sum => ({ points: 0, weight: 0 }), disciplines = ["BATTING", "B
 const totals = new Map<string, { high: Sum; low: Sum; players: number }>();
 for (const source of process.argv.slice(2)) {
   const [root, saveId] = source.split("=") as [string, string];
-  let pars: PavilionPar[] = [1, 2, 3].map((t) => PAVILION_CLUB_LEVELS[`tier-${t}`]?.firstPar ?? PAVILION_FIRST_SEASON_PAR), before = new Map<string, Line>();
+  const { version, club: levels } = pavilionTierFactors(tieredSaveOpening((await new TieredWorldRepository(new DiskTieredWorldStore(root)).load(saveId))!.state).worldStateVersion);
+  console.log(`${saveId} ${version}`);
+  let pars: PavilionPar[] = [1, 2, 3].map((t) => levels[`tier-${t}`]?.firstPar ?? PAVILION_FIRST_SEASON_PAR), before = new Map<string, Line>();
   for await (const season of storedSeasons(root, saveId, () => false)) {
     const now = new Map<string, Line>(), feats: PavilionFeat[][] = [[], [], []];
     for (const match of season.clubs) {
@@ -32,7 +36,7 @@ for (const source of process.argv.slice(2)) {
       for (const way of ["with", "without"]) {
         const id = `${d} ${way} ${line.tier < was.tier ? "up" : "down"}`, t = totals.get(id) ?? { high: none(), low: none(), players: 0 };
         for (const [to, from] of [[t.high, high], [t.low, low]] as const) {
-          const factor = way === "with" && from.form.points > 0 ? PAVILION_CLUB_LEVELS[`tier-${from.tier}`]!.factors[d as "BATTING"] / 1000 : 1;
+          const factor = way === "with" && from.form.points > 0 ? levels[`tier-${from.tier}`]!.factors[d as "BATTING"] / 1000 : 1;
           to.points += from.form.points * factor; to.weight += from.form.weight;
         }
         t.players += 1;

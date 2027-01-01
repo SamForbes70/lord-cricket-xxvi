@@ -1,16 +1,17 @@
 /**
  * Plays new three-tier careers for the Hall of Fame's tier factors (docs/pavilion/step13/HALL_OF_FAME_TIER_FACTORS.md).
  *
- *   NODE_OPTIONS=--max-old-space-size=4096 node --import tsx scripts/step13/hall/play-careers.ts <dir> <seasons> <name>...
+ *   NODE_OPTIONS=--max-old-space-size=4096 [WORLD=V27] node --import tsx scripts/step13/hall/play-careers.ts <dir> <seasons> <name>...
  *
- * Each career is the game's own: world state V26 with the default names, played day by day, closed with the computer's
+ * Each career is the game's own: world state V26 (or, with WORLD=V27, V27 as section 6 registers) with the default names, played day by day, closed with the computer's
  * renewals, the managed club dropping out of every auction lot. The seed is `lcxxvi-hof3-<name>`. Every day is saved to a
  * store on disk, `<dir>/<name>/store`, as the game saves it. The finished state of seasons 1, 4 and 8 is kept as
  * `<dir>/<name>/season-<n>.json` for tier-factors-measure.ts. Nothing is written to the repository.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { PERSISTENT_WORLD_STATE_V26_VERSION, type TieredAuctionDecision, type TieredMatchDayState, type TieredOpeningState } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V26_VERSION, PERSISTENT_WORLD_STATE_V27_VERSION, type TieredAuctionDecision, type TieredMatchDayState, type TieredOpeningState } from "@lcxxvi/contracts/tiered";
 import { adviseTieredPressV1 } from "@lcxxvi/ai";
+import { captainReviews } from "@lcxxvi/ai/review-captain";
 import { TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { runTieredAuction } from "@lcxxvi/simulation/auction";
 import * as sim from "@lcxxvi/simulation/tiered";
@@ -23,6 +24,7 @@ const { world, nationPack } = sim.verifyTieredWorldBytes(
   read("fictional-tiers-24-01.json"), JSON.parse(Buffer.from(read("fictional-tiers-24-01.manifest.json")).toString("utf8")), read("fictional-nations-08-01.json"),
 );
 const abilities = sim.verifyTieredAbilitiesBytes(read("namesake-abilities-24-01.json"), world);
+const newest = process.env.WORLD === "V27", reviewer = newest ? { reviewCaptain: captainReviews } : {};
 const officer = adviseTieredPressV1, OWNER = "hof3", AT = "2027-03-01T00:00:00.000Z";
 const turn = async () => { await new Promise<void>((resolve) => setImmediate(resolve)); };
 
@@ -34,7 +36,7 @@ for (const name of names) {
   const lease = async () => { clock += 1; if (!(await repo.acquireLease(saveId, OWNER, clock))) throw new Error("lease"); return clock; };
   const made = sim.createNewTieredWorldState({
     worldId: `world-hof3-${name}`, careerId: `career-hof3-${name}`, baseSeed: `lcxxvi-hof3-${name}`, startDate: "2027-03-01", world, nationPack, controlledTeamId: "team-12",
-    worldStateVersion: PERSISTENT_WORLD_STATE_V26_VERSION, nameLayer: "V2", abilities,
+    worldStateVersion: newest ? PERSISTENT_WORLD_STATE_V27_VERSION : PERSISTENT_WORLD_STATE_V26_VERSION, nameLayer: "V2", abilities,
   });
   await repo.commit({ ...base, expectedRevision: null, state: made.state, now: await lease(), rosterPacks: [made.seasonPack] });
   let opening = made.state as TieredOpeningState;
@@ -42,7 +44,7 @@ for (const name of names) {
     const began = Date.now();
     let state = opening as sim.TieredCareerSaveState;
     while (!sim.isTieredSeasonFinished(state)) {
-      const step = await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, pressOfficer: officer }, turn);
+      const step = await sim.playTieredWorldToNextMatchDayAsync({ state, nationPack, pressOfficer: officer, ...reviewer }, turn);
       await repo.commit({ ...base, expectedRevision: state.revision, state: step.state, now: await lease(), archives: step.archives, rosterPacks: step.rosterPacks });
       state = step.state;
     }

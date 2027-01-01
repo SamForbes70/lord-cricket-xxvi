@@ -1,22 +1,24 @@
-import { canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
+import { canonicalJson, type MatchMomentSetup, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture, type SeasonTeamTableRow, type StagedRosterPack, type WorldPack } from "@lcxxvi/contracts";
 import {
   tierFixturePlayed, type InternationalCallUpEntry, type InternationalCallUps, type InternationalT20Calendar, type NationPack, type T20InternationalMatchCompletion, type T20TierMatchCompletion,
   type TieredCareerDayState, type TieredSeasonCompletion, type TieredWeatherConfig, type TierId, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
 import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
-import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID } from "./model-registry.js";
+import { GAMEPLAY_T20_MODEL_HASH, GAMEPLAY_T20_MODEL_ID, MODEL_REGISTRY } from "./model-registry.js";
 import { buildLifecycleRosterPack } from "./player-lifecycle.js";
-import type { RosterGameplayModel, RosterT20Session } from "./roster-t20-match.js";
+import type { RosterGameplayModel } from "./roster-t20-match.js";
 import { addCalendarDays } from "./season-scheduler.js";
 import { applyTieredSeasonMatches, createTieredMoraleTracker, type TieredMoraleState, type TieredMoraleTracker, type TieredSelectionMorale } from "./tiered-morale.js";
 import type { TieredSelectionPositions } from "./tiered-selection-v4.js";
+import { recentWorkOf, startingTirednessOn } from "./tiered-recent-work.js";
 import { emptyInternationalCallUps, nameWindowSquads, unavailablePlayerIds, validateInternationalCallUps, withNamedWindow, type NationalSquad, type ProtectionHit } from "./tiered-call-ups.js";
 import { advanceTieredCareerDay, createTieredCareerDayState, validateTieredCareerDayState } from "./tiered-career-condition.js";
 import { generateInternationalCalendar } from "./tiered-international-calendar.js";
 import {
   buildInternationalRosterPack, keepsInternationalArchive, keepsTierFixtureArchive, simulateInternational, simulateTierFixture, type TierFixtureResult, type TieredFixtureCaptain, type TieredInternationalCaptain,
 } from "./tiered-match.js";
+import { TIERED_REVIEWS_MODEL_ID, computerMatchMoment, tieredMomentsAfter, tieredOwnMatchMoment, type TieredMatchSession, type TieredMomentCount, type TieredReviewCaptain, type TieredReviewPlay } from "./tiered-reviews-match.js";
 import { generateTieredSeasonSchedules } from "./tiered-season-schedule.js";
 import { TieredPressSeason, type TieredPressBook, type TieredPressSeasonSetup } from "./tiered-press.js";
 import { nationsTable, playerStatistics, seasonEnd, tierTable, type SeasonEndResult, type TieredPlayerStats } from "./tiered-tables.js";
@@ -36,6 +38,8 @@ import { tieredFixtureWashedOut, tieredWashoutsMatchDraws, washOutTierFixture, t
  * generator that yields after each day, so a caller can turn its event loop; the result depends only on the input.
  */
 const hash = createStateHasher().hash;
+/** World state V27's model (ADR 054). */
+export const TIERED_REVIEWS_GAMEPLAY_MODEL: RosterGameplayModel = Object.freeze({ modelId: TIERED_REVIEWS_MODEL_ID, modelHash: MODEL_REGISTRY[TIERED_REVIEWS_MODEL_ID].modelHash });
 const COMPETITION = T20_TIERED_LEAGUE_COMPETITION;
 const TIER_IDS = ["tier-1", "tier-2", "tier-3"] as const;
 const NATION_IDS = ["nation-01", "nation-02", "nation-03", "nation-04", "nation-05", "nation-06", "nation-07", "nation-08"] as const;
@@ -80,6 +84,10 @@ export type TieredSeasonInput = Readonly<{
   onDayStart?: (day: Readonly<{
     date: string; careerState: TieredCareerDayState; callUps: InternationalCallUps; pack: StagedRosterPack; model: RosterGameplayModel; manualEntries: readonly ManualUnavailability[];
     morale?: TieredSelectionMorale; positions?: TieredSelectionPositions;
+    /** World state V27: the moment of the managed club's own match, should it play today. */
+    ownMoment?: (matchId: string) => MatchMomentSetup;
+    /** World state V27: who does not start the day fresh, and how tired (`startingTirednessOn`). */
+    tired?: ReadonlyMap<string, number>;
   }>) => void;
   /**
    * Stage 8A (world state V15): the season's opening morale state and calendar year. Morale then follows each match
@@ -106,6 +114,11 @@ export type TieredSeasonInput = Readonly<{
   clubCaptain?: TieredFixtureCaptain;
   /** World state V25 with an abilities list: its elevens are `LC_SEASON_XI_POSITIONS_V4`'s. Absent, as in every earlier version. */
   positions?: TieredSelectionPositions;
+  /**
+   * World state V27 (ADR 054): every match on the review engine, with the career's count of its own matches as the season
+   * opened. `captain` answers the computer sides' reviews; a pass that plays no match may leave it out. Absent, as before.
+   */
+  reviews?: TieredMomentCount & Readonly<{ captain?: TieredReviewCaptain }>;
 }>;
 
 /** The inputs a tier fixture is played with on its day. */
@@ -116,12 +129,14 @@ export type TierFixtureContext = Readonly<{
   morale?: TieredSelectionMorale;
   /** World state V25 with an abilities list. */
   positions?: TieredSelectionPositions;
+  /** World state V27 only. */
+  reviews?: TieredReviewPlay;
 }>;
 
 /** A match that keeps its full archive: its completion, the completed session and the roster pack it was played on. */
 export type KeptMatch =
-  | Readonly<{ kind: "CLUB"; tierId: TierId; completion: T20TierMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }>
-  | Readonly<{ kind: "INTERNATIONAL"; completion: T20InternationalMatchCompletion; session: RosterT20Session; pack: StagedRosterPack }>;
+  | Readonly<{ kind: "CLUB"; tierId: TierId; completion: T20TierMatchCompletion; session: TieredMatchSession; pack: StagedRosterPack }>
+  | Readonly<{ kind: "INTERNATIONAL"; completion: T20InternationalMatchCompletion; session: TieredMatchSession; pack: StagedRosterPack }>;
 
 export type MatchKeepRecord = Readonly<{ fixtureId: string; kind: "CLUB" | "INTERNATIONAL"; tierId: TierId | null; keepsArchive: boolean; digestWritten: boolean }>;
 
@@ -216,6 +231,7 @@ type TieredSeasonContext = Readonly<{
 
 function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   const model = input.model ?? DEFAULT_TIERED_GAMEPLAY_MODEL;
+  assertSeason((input.reviews !== undefined) === (model.modelId === TIERED_REVIEWS_MODEL_ID), "REVIEWS_MODEL");
   const manual = input.manualEntries ?? [];
   const { seasonId, gameId } = tieredSeasonIds(input.worldId, input.careerId, input.seasonNumber);
   assertSeason(input.world.teams.length === 24 && JSON.stringify(input.world.teams.map((t) => t.teamId)) === JSON.stringify(COMPETITION.teamIds), "WORLD_TEAMS");
@@ -227,7 +243,7 @@ function tieredSeasonContext(input: TieredSeasonInput): TieredSeasonContext {
   const managedTierIndex = input.managedTeamId === null ? -1 : input.tiers.findIndex((t) => t.includes(input.managedTeamId!));
   assertSeason(input.managedTeamId === null || managedTierIndex >= 0, "MANAGED_CLUB_NOT_IN_A_TIER");
   const managedTierId: TierId | null = managedTierIndex < 0 ? null : TIER_IDS[managedTierIndex]!;
-  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}) }) : null;
+  const tracker = input.morale ? createTieredMoraleTracker(input.morale.state, { teams: pack.world.teams, players: pack.world.players, calendarYear: input.morale.calendarYear, ...(input.positions ? { positions: input.positions } : {}), restingClubId: input.reviews ? input.managedTeamId : null }) : null;
   const press = input.press && tracker && input.morale
     ? createTieredPressSeason(input.press(), tracker, { schedules, calendar, teams: pack.world.teams, players: pack.world.players, morale: input.morale.state, manual })
     : null;
@@ -244,6 +260,13 @@ function internationalPackFor(ctx: TieredSeasonContext, squads: readonly Nationa
   const pack = buildInternationalRosterPack({ seasonPack: ctx.pack, nationPack: ctx.input.nationPack, squads: named, gameId: ctx.gameId, windowIndex });
   ctx.internationalPacks.set(windowIndex, pack);
   return pack;
+}
+
+/** World state V27: the career's own-match count after the season's matches so far (each of the managed club's played, in date order). */
+export function tieredMomentCount(input: Pick<TieredSeasonInput, "careerId" | "managedTeamId" | "reviews">, completions: readonly (readonly TieredSeasonCompletion[])[]): TieredMomentCount {
+  const own = completions.flat().filter((c) => tierFixturePlayed(c) && (c.homeTeamId === input.managedTeamId || c.awayTeamId === input.managedTeamId));
+  own.sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : 1));
+  return tieredMomentsAfter(input.careerId, input.reviews!, own.map((c) => c.matchId));
 }
 
 /** Plays one day from the condition state of that day: the club fixtures by tier, the internationals, then naming. */
@@ -265,7 +288,18 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   const tracker = ctx.morale.tracker;
   const positions = input.positions ? { positions: input.positions } : {};
   const morale = { ...(tracker ? { morale: tracker.selection } : {}), ...positions };
-  input.onDayStart?.({ date, careerState, callUps, pack, model, manualEntries: manual, ...morale });
+  const count = input.reviews ? tieredMomentCount(input, before?.tierCompletions ?? [[], [], []]) : null;
+  const ownMoment = count ? { ownMoment: (matchId: string) => tieredOwnMatchMoment(input.careerId, count, matchId) } : {};
+  // World state V27: the season's own results say who is tired. A match of the same day never counts, and no player has two in a day.
+  const tired: ReadonlyMap<string, number> = count ? startingTirednessOn(date, recentWorkOf(before, date), pack.world.players) : new Map();
+  input.onDayStart?.({ date, careerState, callUps, pack, model, manualEntries: manual, ...morale, ...ownMoment, ...(count ? { tired } : {}) });
+  // World state V27: who answers the match's reviews and its moment; the managed club's own match has the career's.
+  const reviewsOf = (matchId: string, own: boolean): { reviews?: TieredReviewPlay } => {
+    if (!count) return {};
+    const captain = input.reviews!.captain;
+    if (!captain) throw new Error("TIERED_SEASON_REVIEWS_NEED_THE_REVIEW_CAPTAIN");
+    return { reviews: { captain, tired, moment: own ? tieredOwnMatchMoment(input.careerId, count, matchId) : computerMatchMoment(input.careerId, matchId) } };
+  };
   schedules.forEach((schedule, tierIndex) => {
     const tierId = TIER_IDS[tierIndex]!;
     for (const fixture of schedule.fixtures.filter((f) => f.matchDayDate === date)) {
@@ -280,7 +314,8 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
         keepRecords.push({ fixtureId: fixture.fixtureId, kind: "CLUB", tierId, keepsArchive: false, digestWritten: false });
         continue;
       }
-      const fixtureInput: TierFixtureContext = { pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries, ...morale };
+      const fixtureInput: TierFixtureContext = { pack, model, schedule, tierId, fixture, careerState, manualEntries: manual, callUpEntries: callUps.entries, ...morale,
+        ...reviewsOf(fixture.matchId, input.managedTeamId !== null && (fixture.homeTeamId === input.managedTeamId || fixture.awayTeamId === input.managedTeamId)) };
       const played = input.userMatch?.fixtureId === fixture.fixtureId ? input.userMatch.play(fixtureInput) : simulateTierFixture({ ...fixtureInput, captain: input.clubCaptain });
       tracker?.club(played.completion, unavailablePlayerIds(date, manual, callUps.entries));
       careerState = played.careerState;
@@ -297,7 +332,7 @@ function playTieredSeasonDay(ctx: TieredSeasonContext, before: TieredSeasonCurso
   if (ctx.press && tracker) ctx.press.day(pressBook(tracker), date, tierCompletions, callUps.entries);
   for (const fixture of calendar.fixtures.filter((f) => f.matchDate === date)) {
     const internationalPack = internationalPackFor(ctx, squads, fixture.windowIndex);
-    const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId, captain: input.internationalCaptain, ...positions });
+    const played = simulateInternational({ internationalPack, model, calendar, fixture, careerState, manualEntries: manual, gameId: ctx.gameId, captain: input.internationalCaptain, ...positions, ...reviewsOf(fixture.matchId, false) });
     tracker?.international(played.completion);
     careerState = played.careerState;
     internationalCompletions.push(played.completion);

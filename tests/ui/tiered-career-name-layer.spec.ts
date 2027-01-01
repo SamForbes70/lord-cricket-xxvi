@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { TIERED_ABILITIES, TIERED_FEATURED_PACK_V2 } from "@lcxxvi/data/tiered";
+import { TIERED_ABILITIES, TIERED_FEATURED_PACK_V3 } from "@lcxxvi/data/tiered";
 import { tieredGuestPlaces } from "@lcxxvi/simulation/tiered";
 import { DRY_UUID, dryStart } from "./tiered-career-helpers.js";
 import { inEveryMatchTab } from "../helpers/match-tabs.js";
@@ -13,7 +13,7 @@ import { inEveryMatchTab } from "../helpers/match-tabs.js";
  * every name is an invented one.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
-const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-02.json").toString("utf8")) as {
+const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-03.json").toString("utf8")) as {
   clubs: { teamId: string; name: string; competition: string; listedClubId: string; listedCaptain: string }[];
   players: { playerId: string; name: string; listedPlayerId: string }[];
 };
@@ -22,8 +22,8 @@ const world = JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.json")
 };
 /** The six star players and, by the fixed career id both tests start with, the three guests, who take listed players' places and ids. */
 const guests = tieredGuestPlaces(`lcxxvi-tiered-${DRY_UUID.replaceAll("-", "").slice(0, 16)}`, () => true)
-  .map((g) => [g.playerId, TIERED_FEATURED_PACK_V2.guests.find((x) => x.featuredId === g.featuredId)!.name] as const);
-const PLACED = new Map([...TIERED_FEATURED_PACK_V2.stars.map((s) => [s.playerId, s.name] as const), ...guests]);
+  .map((g) => [g.playerId, TIERED_FEATURED_PACK_V3.guests.find((x) => x.featuredId === g.featuredId)!.name] as const);
+const PLACED = new Map([...TIERED_FEATURED_PACK_V3.stars.map((s) => [s.playerId, s.name] as const), ...guests]);
 for (const p of layer.players) p.name = PLACED.get(p.playerId) ?? TIERED_ABILITIES.names[p.playerId] ?? p.name;
 const layerNames = new Set([...layer.players.map((p) => p.name), ...layer.clubs.map((c) => c.name)]);
 /** Every fictional club, ground and starting-player name the layer replaces (none of them may show in a career with the default names). */
@@ -111,16 +111,16 @@ test("the match screen of a career with the default names shows the layer's name
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await dryStart(page);
   await page.goto("/#tiered-career");
-  await expect(page.getByTestId("tiered-club-team-03")).toBeEnabled({ timeout: 60_000 });
-  const club = layer.clubs.find((c) => c.teamId === "team-03")!;
-  await expect(page.getByTestId("tiered-club-team-03")).toContainText(club.name, { timeout: 60_000 });
-  await page.getByTestId("tiered-club-team-03").click();
+  await expect(page.getByTestId("tiered-club-team-01")).toBeEnabled({ timeout: 60_000 });
+  const club = layer.clubs.find((c) => c.teamId === "team-01")!;
+  await expect(page.getByTestId("tiered-club-team-01")).toContainText(club.name, { timeout: 60_000 });
+  await page.getByTestId("tiered-club-team-01").click();
   await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 1.", { timeout: 240_000 });
   await expect(page.getByTestId("tiered-xi-count")).toContainText("11 of 11 picked.");
   await page.getByTestId("tiered-play-match").click();
   await expect(page).toHaveURL(/#exhibition$/, { timeout: 60_000 });
   await expect(page.locator("#decision")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
-  const own = world.teams.find((t) => t.teamId === "team-03")!.squadIds.map((id) => layer.players.find((p) => p.playerId === id)!.name);
+  const own = world.teams.find((t) => t.teamId === "team-01")!.squadIds.map((id) => layer.players.find((p) => p.playerId === id)!.name);
   /** Everything the match shows, one tab after another. */
   const matchText = async () => {
     const shown: string[] = [];
@@ -134,7 +134,7 @@ test("the match screen of a career with the default names shows the layer's name
   text = await matchText();
   expect(own.filter((name) => text.includes(name)).length).toBeGreaterThanOrEqual(5);
   // The club's star player is in the match and named.
-  expect(text).toContain("Julian Penwright");
+  expect(text).toContain("Paul Bracewell");
   expect(shownFictional(text)).toEqual([]);
   await page.getByRole("button", { name: "Return result to career" }).click();
   await expect(page).toHaveURL(/#tiered-career$/, { timeout: 60_000 });

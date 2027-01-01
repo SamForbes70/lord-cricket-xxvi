@@ -42,6 +42,7 @@ import {
   odiArchivePinsFor,
   RED5_ARCHIVE_PINS,
   RED5_MOMENT_ARCHIVE_PINS,
+  CAREER_LAUNCH_V8_TIERED_REVIEWS,
   CareerFixtureLaunchSchema,
   careerLaunchGameplayModel,
   careerLaunchRosterPack,
@@ -65,14 +66,15 @@ import { fixtureSeed, sessionOnTournamentModel, tournamentMatchIdentity, type To
 import { checkedTournamentModel } from "../tournament/simulate-next.js";
 import { findTournamentBinding } from "../tournament/tournament-binding.js";
 import { tourCompetition } from "../tournament/generated-roster.js";
-import { EXHIBITION_T20_MODEL_ID, verifySuperOverRecord } from "@lcxxvi/simulation";
+import { EXHIBITION_T20_MODEL_ID, MODEL_REGISTRY, verifySuperOverRecord } from "@lcxxvi/simulation";
 import type { SuperOverView } from "./protocol.js";
 import { createLeaseRenewalGate } from "./lease-renewal-gate.js";
 import { scoutMatchReply } from "./scouted-match-view.js";
-import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch } from "./tiered-launch.js";
+import { checkedFullLaunch, fullLaunch, isTieredLaunch, isTieredPageLaunch, pageLaunch, type PageLaunch } from "./tiered-launch.js";
 import { regenerateManagedResult } from "./managed-result.js";
 import { createRequestQueue, requestIdOf } from "./request-queue.js";
-import { isReviewMatch, playedMatch, waitingAppeal, type ReviewSession, type SharedReviewEngine } from "./review-match.js";
+import { isReviewMatch, isRosterReviewMatch, playedMatch, waitingAppeal, type ReviewSession, type SharedReviewEngine } from "./review-match.js";
+import type { RosterReviewEngine } from "./roster-review-runtime.js";
 
 const worldBytes = new TextEncoder().encode(worldText);
 const repository = new IndexedDbSaveRepository();
@@ -98,12 +100,13 @@ let delegation = emptyDelegation();
  * exhibition started by this build has one (and so plays the computer captain V9, or V7 with an imported roster, and takes
  * standing orders), and so has a standalone one-day exhibition (batting orders; docs/design/ONE_DAY_STANDING_ORDERS.md;
  * same one-day captain). A career match started by this build on calibrated-t20-03 has one that only names captain V8
- * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. Every other match, including every
+ * (docs/pavilion/step12/OPPONENT_CHASE_V8.md): no orders, and nothing of it on screen. On calibrated-t20-06 it names V9 in a
+ * V5 journal, which has no way to say "no orders", so `ordersJournal` says it (ADR 054). Every other match, including every
  * match saved by an older build, has none and plays exactly as before.
  */
 let directiveJournal: DirectiveJournal | null = null;
 /** The open match's journal where the player may give orders, or null: what the screens show. */
-const ordersJournal = () => (directiveJournal && directiveJournalTakesOrders(directiveJournal) ? directiveJournal : null);
+const ordersJournal = () => (directiveJournal && directiveJournalTakesOrders(directiveJournal) && !isRosterReviewMatch(controller.peek()) ? directiveJournal : null);
 /** The journal with an APPLIED entry for a committed command the directive compiler produced, or the journal unchanged. */
 function journalAfter(proposed: object | undefined, commandId: string, committedRevision: number): DirectiveJournal | null {
   const provenance = proposed ? directiveProvenance.get(proposed) : undefined;
@@ -141,7 +144,14 @@ let reviewEngines: typeof import("./review-runtime.js") | null = null;
 async function loadReviewEngines(): Promise<void> {
   reviewEngines ??= await import("./review-runtime.js");
 }
-const reviewEngineFor = (session: Readonly<AnySession>): SharedReviewEngine | null => reviewEngines && reviewEngines.REVIEW_ENGINES[session.setup.format as "T20" | "ODI"];
+/** ADR 054: the same for a three-tier career's matches, in a file of its own. */
+let rosterReviewEngine: RosterReviewEngine | null = null;
+async function loadRosterReviewEngine(): Promise<RosterReviewEngine> {
+  return (rosterReviewEngine ??= (await import("./roster-review-runtime.js")).ROSTER_REVIEW_ENGINE);
+}
+/** What reads the match given: a match with umpires is never open before its engine has been fetched. */
+const reviewEngineFor = (session: Readonly<AnySession>): Omit<SharedReviewEngine, "inspect"> | null =>
+  isRosterReviewMatch(session) ? rosterReviewEngine : reviewEngines && reviewEngines.REVIEW_ENGINES[session.setup.format as "T20" | "ODI"];
 /** The open match for whatever reads one: without its appeals and reviews when it has them. Saving uses the match itself. */
 function playedSession(): Readonly<AnySession> | null {
   const session = controller.peek() as AnySession | null;
@@ -195,13 +205,22 @@ function makeScenarioController(format: "T20" | "ODI" | "RED_BALL", seed: string
 /** ADR 051: the side the page last said the computer captains (null: neither), for this match, or undefined before it has said. */
 let toldComputerSide: Readonly<{ gameId: string; teamId: string | null }> | undefined;
 const toldFor = (session: AnySession): string | null | undefined => (toldComputerSide?.gameId === String(session.setup.gameId) ? toldComputerSide.teamId : undefined);
-const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSideOf(session as T20Session, delegation, toldFor(session)) : null;
+/** The other club of a career's own match. The computer always captains it, whatever the page has said so far. */
+function managedOpponentOf(session: AnySession): string | null {
+  const fixture = boundFixture() ?? tieredGuard.fixture;
+  return fixture?.managedTeamId && fixture.matchGameId === String(session.setup.gameId) ? session.setup.teams.find((t) => t.teamId !== fixture.managedTeamId)?.teamId ?? null : null;
+}
+/** A declaration, not a constant: the first controller is made above, before a constant here would exist. */
+function computerSide(session: T20Session): string | null {
+  return managedOpponentOf(session) ?? computerSideOf(session, delegation, toldFor(session));
+}
+const hiddenSide = (session: AnySession): string | null => session.setup.format === "T20" ? computerSide(session as T20Session) : null;
 const shownJournal = <J extends DirectiveJournal | null>(session: AnySession, journal: J): J =>
   (journal && session.setup.format === "T20" ? { ...journal, entries: shownDirectiveEntries(session as T20Session, journal, hiddenSide(session)) } : journal);
 function makeController(format: "T20" | "ODI" | "RED_BALL" = "T20"): MatchController {
   if (format === "ODI") return createODIMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.ODI ?? null, startWithReviews: true });
   if (format === "RED_BALL") return createRed5MatchController(worldBytes, manifest, privateSeed, privateIdentity, { moments: true });
-  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.T20 ?? null, shownNames: shownNamesOf, computerTeamId: (session) => computerSideOf(session, delegation, toldFor(session)) });
+  return createMatchController(worldBytes, manifest, privateSeed, privateIdentity, { reviews: () => reviewEngines?.REVIEW_ENGINES.T20 ?? null, rosterReviews: () => rosterReviewEngine, shownNames: shownNamesOf, computerTeamId: computerSide });
 }
 function sessionFormat(raw: unknown): "T20" | "ODI" | "RED_BALL" {
   const value = raw as { setup?: { format?: unknown } };
@@ -242,7 +261,8 @@ function applyWorldCopy(target: MatchController, copy: NewGameWorldCopy | null) 
 }
 
 async function restoreController(target: MatchController, raw: unknown, roster: StagedRosterPack | null) {
-  if (isReviewMatch(raw)) await loadReviewEngines();
+  if (isRosterReviewMatch(raw)) await loadRosterReviewEngine();
+  else if (isReviewMatch(raw)) await loadReviewEngines();
   if (roster && sessionFormat(raw) === "ODI") (target as ReturnType<typeof createODIMatchController>).restore(raw, roster);
   else if (roster && sessionFormat(raw) === "T20") (target as ReturnType<typeof createMatchController>).restore(raw, roster);
   else if (roster && sessionFormat(raw) === "RED_BALL") (target as ReturnType<typeof createRed5MatchController>).restore(raw, roster);
@@ -257,6 +277,8 @@ function rosterPins(session: RosterT20Session | RosterODISession | RosterRed5Ses
 const ROSTER_ARCHIVE_POLICY = { engine: "LC_T20_MATCH_ROSTER_V2", eventChain: ARCHIVE_PINS.eventChain, random: ARCHIVE_PINS.random, model: ARCHIVE_PINS.model, modelHash: ARCHIVE_PINS.modelHash, rules: ARCHIVE_PINS.rules, rulesHash: ARCHIVE_PINS.rulesHash };
 /** Rollout step 3 (ADR 037): a gameplay-model career fixture's roster match (set-up V3) exports with its model's pins. */
 const ROSTER_GAMEPLAY_ARCHIVE_POLICIES = GAMEPLAY_ARCHIVE_PINS.map((pins) => ({ ...ROSTER_ARCHIVE_POLICY, engine: "LC_T20_MATCH_ROSTER_V3", model: pins.model, modelHash: pins.modelHash }));
+/** ADR 054: a three-tier career's match with umpires and reviews (set-up V4), archive V22. */
+const ROSTER_REVIEW_ARCHIVE_POLICY = { ...ROSTER_ARCHIVE_POLICY, engine: "LC_T20_MATCH_ROSTER_V4", model: MODEL_REGISTRY["calibrated-t20-06"].modelId, modelHash: MODEL_REGISTRY["calibrated-t20-06"].modelHash };
 const ROSTER_RED5_ARCHIVE_POLICY = { engine: "LC_RED5_MATCH_ROSTER_V2", eventChain: RED5_ARCHIVE_PINS.eventChain, random: RED5_ARCHIVE_PINS.random, model: RED5_ARCHIVE_PINS.model, modelHash: RED5_ARCHIVE_PINS.modelHash, rules: RED5_ARCHIVE_PINS.rules, rulesHash: RED5_ARCHIVE_PINS.rulesHash };
 const ROSTER_ODI_ARCHIVE_POLICY = { engine: "LC_ODI_MATCH_ROSTER_V2", eventChain: ODI_ARCHIVE_PINS.eventChain, random: ODI_ARCHIVE_PINS.random, model: ODI_ARCHIVE_PINS.model, modelHash: ODI_ARCHIVE_PINS.modelHash, rules: ODI_ARCHIVE_PINS.rules, rulesHash: ODI_ARCHIVE_PINS.rulesHash };
 /** ADR 046: a one-day tour's or auction's roster match on the one-day gameplay model (set-up V3) imports with its model's pins. */
@@ -493,7 +515,7 @@ async function rebindManaged(): Promise<string | null> {
   const parsed = CareerFixtureLaunchSchema.safeParse(binding.launch);
   if (!parsed.success) return "The saved career binding is not a valid launch and was preserved.";
   // Stage 7B: a three-tier binding holds the page's copy; the roster pack is the match's own, checked by its hash.
-  const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, activeRosterPack) : parsed.data;
+  const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, activeRosterPack, session.setup) : parsed.data;
   if (!launch) return "The saved match belongs to a different roster.";
   if (
     launch.matchGameId !== binding.matchGameId || launch.matchId !== binding.matchId || launch.fixtureId !== binding.fixtureId ||
@@ -1021,7 +1043,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         // any other match exports exactly as before (createPortableArchive applies the same rule).
         // ADR 051: a calibrated-t20-05 match always travels with one, so a damaged journal is replaced by an empty one.
         directiveJournalNeedsExport(loaded.directiveJournal) ? loaded.directiveJournal!
-          : fmt === "T20" && !loaded.rosterPack && isBallChoiceMatch(loaded.session as T20Session) ? emptyDirectiveJournalV5() : null,
+          : fmt === "T20" && (!loaded.rosterPack || isRosterReviewMatch(loaded.session)) && isBallChoiceMatch(loaded.session as T20Session) ? emptyDirectiveJournalV5() : null,
       );
       return decorate(controller.currentResponse(request.requestId), archive);
     } catch (e) {
@@ -1042,6 +1064,7 @@ async function handlePersistence(request: Request): Promise<Response | null> {
         ...T20_REVIEW_ARCHIVE_PINS,
         ROSTER_ARCHIVE_POLICY,
         ...ROSTER_GAMEPLAY_ARCHIVE_POLICIES,
+        ROSTER_REVIEW_ARCHIVE_POLICY,
         ROSTER_ODI_ARCHIVE_POLICY,
         ...ROSTER_ODI_GAMEPLAY_ARCHIVE_POLICIES,
         ROSTER_RED5_ARCHIVE_POLICY,
@@ -1385,7 +1408,7 @@ async function handleInner(raw: unknown): Promise<Response> {
     // ADR 053: a ball with an appeal is explained by its own engine, which holds back what the TV would not show.
     const umpired = isReviewMatch(live) ? live : null;
     // What the generator had bowled (`without`) stays here: the page is told what was decided.
-    const explained = () => umpired ? reviewEngineFor(live as AnySession)!.inspect(umpired, request.sequence).ball : inspectDelivery(session as T20Session | ODISession, request.sequence);
+    const explained = () => umpired ? (isRosterReviewMatch(umpired) ? rosterReviewEngine!.inspect(umpired, activeRosterPack!, request.sequence) : (reviewEngines!.REVIEW_ENGINES[session.setup.format as "T20" | "ODI"] as SharedReviewEngine).inspect(umpired, request.sequence)).ball : inspectDelivery(session as T20Session | ODISession, request.sequence);
     const deliveryInspection = session.setup.format === "RED_BALL"
       ? { version: DELIVERY_INSPECTOR_VERSION, status: "UNAVAILABLE" as const, sequence: request.sequence, reason: "The inspector covers T20 and one-day matches only." }
       : session.setup.format === "T20"
@@ -1398,7 +1421,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   }
   if (request.type === "PREVIEW_DIAGNOSTIC") {
     const session = controller.snapshot();
-    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false, openAppeals());
+    const result = await createDiagnostic(session, lastFailure, request.includeSeed ?? false, openAppeals(), session ? hiddenSide(session as AnySession) : null);
     diagnostic = { ...result, gameId: session?.setup.gameId ?? null, eventHash: session?.lastEventHash ?? null };
     return { ...await decorate(controller.currentResponse(request.requestId)), diagnosticPreview: result.preview };
   }
@@ -1596,7 +1619,7 @@ async function handleInner(raw: unknown): Promise<Response> {
   if (request.type === "COMMAND" && request.origin !== "HUMAN")
     return decorate(controller.currentResponse(request.requestId, "AI commands must be generated inside the worker."));
   if (request.type === "BOOT") return decorate(controller.handle(request));
-  if (request.type === "START" && request.format !== "RED_BALL") await loadReviewEngines();
+  if (request.type === "START" && request.format !== "RED_BALL") await (request.careerFixture?.launchVersion === CAREER_LAUNCH_V8_TIERED_REVIEWS ? loadRosterReviewEngine() : loadReviewEngines());
   if (request.type === "START" && !controller.snapshot())
     controller = makeController(request.format);
   if (request.type === "COMMAND" && activeSaveId) {
@@ -1681,25 +1704,27 @@ function readPort(port: MessagePort): Promise<unknown> {
  * The full launch of the page's copy: the one the career worker sent through the port (checked against the copy), or,
  * for a match already saved, the copy with the match's own roster pack (checked by its hash). Null when neither holds.
  */
-async function resolveTieredLaunch(launch: Extract<CareerFixtureLaunch, { launchVersion: "LC_CAREER_USER_MATCH_LAUNCH_V7_TIERED_PAGE" }>): Promise<CareerFixtureLaunch | null> {
+async function resolveTieredLaunch(launch: PageLaunch): Promise<CareerFixtureLaunch | null> {
   const port = launchPort;
   launchPort = null;
   if (port) {
     // A binding still pending from an earlier "Play match" wins, as it always has (the same match is resumed): its copy
     // may name another eleven than the launch just sent, on the same roster pack, which the hash then checks.
     const sent = await readPort(port);
-    const full = (await checkedFullLaunch(sent, launch)) ?? (await fullLaunch(launch, (sent as { rosterPack?: unknown } | null)?.rosterPack));
+    const full = (await checkedFullLaunch(sent, launch)) ?? (await fullLaunch(launch, (sent as { rosterPack?: unknown } | null)?.rosterPack, sent));
     if (full) fullLaunches.set(launch.matchGameId, full);
   }
   const sent = fullLaunches.get(launch.matchGameId);
   if (sent && canonicalJson(await pageLaunch(sent)) === canonicalJson(launch)) return sent;
   const open = controller.snapshot();
-  let pack: unknown = open && String(open.setup.gameId) === launch.matchGameId ? activeRosterPack : null;
+  let pack: unknown = open && String(open.setup.gameId) === launch.matchGameId ? activeRosterPack : null, kept: unknown = open?.setup;
   if (!pack) {
     const saveId = resumableSaveFor(await repository.list(), launch.matchGameId);
-    if (saveId) pack = (await repository.load(saveId))?.rosterPack ?? null;
+    const saved = saveId ? await repository.load(saveId) : null;
+    pack = saved?.rosterPack ?? null;
+    kept = (saved?.session as AnySession | undefined)?.setup;
   }
-  return fullLaunch(launch, pack);
+  return fullLaunch(launch, pack, kept);
 }
 
 /** The durable match for a binding: a completed or active recovered copy first, then the managed autosave. */
@@ -1738,9 +1763,9 @@ async function settleTiered(request: Extract<Request, { type: "TIERED_SETTLE" }>
     if (!parsed.success || !isTieredLaunch(parsed.data)) return answer(false, `The career link for ${binding.fixtureId} is not a valid launch. It was kept and not used.`);
     const loaded = await loadMatchFor(binding);
     if (!loaded) return answer(false);
-    const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, loaded.rosterPack) : parsed.data;
+    const launch = isTieredPageLaunch(parsed.data) ? await fullLaunch(parsed.data, loaded.rosterPack, (loaded.session as AnySession).setup) : parsed.data;
     if (!launch) return answer(false, "The saved match belongs to a different roster.");
-    const result = regenerateManagedResult(loaded, launch, worldBytes, manifest);
+    const result = regenerateManagedResult(loaded, launch, worldBytes, manifest, isRosterReviewMatch(loaded.session) ? await loadRosterReviewEngine() : null);
     if (!result.complete) return answer(false);
     if (!port) return answer(false, "The finished match could not be added to the career.");
     // Not closed here: Firefox drops a message still queued from a port closed before the other end is started.

@@ -21,14 +21,14 @@ const picture = (page: Page) => canvas(page).evaluate((c: HTMLCanvasElement) => 
 const seconds = async (page: Page) => Number(/^(\d+) seconds left/.exec((await page.getByTestId("tiered-auction-timer").textContent()) ?? "")?.[1] ?? NaN);
 
 let kept: Promise<Buffer> | null = null;
-/** A finished first season, played in Node with the page's own runtime. */
+/** A finished first season, played in Node with the page's own runtime, by the club that wins tier 3 on this seed: only a champion or a promoted club gets a party. */
 const finishedSeason = () => (kept ??= (async () => {
   let clock = 1_000;
   const runtime = createTieredRuntime({
     worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: JSON.parse(read("packages/data/worlds/fictional-tiers-24-01.manifest.json").toString("utf8")), nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")),
     store: new MemoryTieredWorldStore(), ownerId: "filmed-rooms-ui", now: () => (clock += 1), isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "filmedroomsui001", turn: () => new Promise<void>((resolve) => { setTimeout(resolve, 0); }),
   });
-  let view = await runtime.create("team-17");
+  let view = await runtime.create("team-21");
   while (!view.auction) view = await runtime.advance(() => undefined);
   return Buffer.from((await runtime.exportCareer(() => undefined)).bytes);
 })());

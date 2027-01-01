@@ -62,7 +62,8 @@ describe("calibrated-odi-01: registry and pinned packs", () => {
     expect(PROBABILITY_MODEL_IDS).toEqual([PROBABILITY_MODEL_ID, "calibrated-t20-01", CALIBRATED_T20_02_MODEL_ID, CALIBRATED_T20_03_MODEL_ID, CALIBRATED_ODI_01_MODEL_ID,
       // ADR 048: calibrated-t20-04 is registered after it, for new standalone T20 exhibitions.
       // ADR 051: calibrated-t20-05, for new T20 exhibitions (t20-05-engine.test.ts).
-      "calibrated-t20-04", "calibrated-t20-05"]);
+      // ADR 054: calibrated-t20-06, for careers (t20-06-model.test.ts).
+      "calibrated-t20-04", "calibrated-t20-05", "calibrated-t20-06"]);
     const entry = MODEL_REGISTRY[CALIBRATED_ODI_01_MODEL_ID];
     expect(entry).toMatchObject({ modelId: CALIBRATED_ODI_01_MODEL_ID, modelHash: CALIBRATED_ODI_01_MODEL_HASH, format: "ODI", gameplay: false, oneDayGameplay: true });
     expect(entry.skillPack).toBe(CALIBRATED_ODI_01_SKILL_PACK);

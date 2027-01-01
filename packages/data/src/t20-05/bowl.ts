@@ -43,9 +43,12 @@ export type ChosenT20Ball = Readonly<{
 }>;
 
 export const isPaceBowler = (style: BowlingStyle): boolean => style === "FAST" || style === "MEDIUM";
-/** A bowler's speeds. This version plays only the eight-club world (its set-up pins the world's hash), so the pack's names are that world's. */
+/**
+ * A bowler's speeds. calibrated-t20-05 plays only the eight-club world, so its names are that world's and need no birth date.
+ * calibrated-t20-06's names have one (ADR 054).
+ */
 export const t20SpeedRange = (pack: T20BowlingPack, bowler: Readonly<Player>): BowlingSpeedRange => {
-  const range = pack.speeds.named.find((n) => n.playerId === bowler.playerId)?.range ?? bowlingSpeedRange(bowler.playerId, bowler.bowlingStyle);
+  const range = pack.speeds.named.find((n) => n.playerId === bowler.playerId && (n.birthDate === undefined || n.birthDate === bowler.birthDate))?.range ?? bowlingSpeedRange(bowler.playerId, bowler.bowlingStyle);
   if (range === null) throw new Error("LC_T20_NOT_A_BOWLER");
   return range;
 };

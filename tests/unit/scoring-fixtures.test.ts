@@ -8,6 +8,7 @@ import * as contracts from "@lcxxvi/contracts";
 import * as tieredContracts from "@lcxxvi/contracts/tiered";
 import * as saveBundleContracts from "@lcxxvi/contracts/save-bundle";
 import * as t20ReviewContracts from "@lcxxvi/contracts/t20-review";
+import * as rosterT20ReviewContracts from "@lcxxvi/contracts/roster-t20-review";
 import * as odiReviewContracts from "@lcxxvi/contracts/odi-review";
 import * as matchSavedReplyContracts from "@lcxxvi/contracts/match-saved-reply";
 import {
@@ -210,7 +211,8 @@ it("accounts for all exported schema definitions", () => {
   // calibrated-t20-05, steps 2 and 3, add the same 5 as in contracts.test.ts. 493 + 5 = 498, and the two for the V5 journal make 500.
   // ADR 052 (unusual moments that count) adds the same 7 as in contracts.test.ts, its one-day matches 3 more and its five-day
   // matches 5 more. 500 + 7 + 3 + 5 = 515.
-  expect(names).toHaveLength(515);
+  // How tired a player starts a match (items 407 and 422) adds StartingTirednessSchema. 515 + 1 = 516.
+  expect(names).toHaveLength(516);
   // Plan step 5, stage 2 (ADR 050, no game path): 59 more on their own entry, @lcxxvi/contracts/tiered, for the tiered
   // world, nations, internationals, tiered economy and cash, and tiered world state V8 with its portable V9 manifest.
   // They are kept off the package entry so the web app's first-load bundle does not carry them.
@@ -271,10 +273,17 @@ it("accounts for all exported schema definitions", () => {
   // manifest.
   // Fixture captain V3 in three-tier club fixtures (owner item 351): 7 more (world state V26, its match-day save, stored
   // opening V16 and export V27).
-  expect(tieredNames).toHaveLength(311);
+  // World state V27 (ADR 054): 19 more (completion, progress, season state, record and tier block V4, archives V5 and V6, the
+  // world state, its match-day save, stored opening V17 and export V28).
+  // The third star pack's reference, for world state V27 only (owner request 20): 1 more.
+  // Name layer V3 with the Brighton club, for world state V27 only (owner request 22): 5 more (club, player, layer, its reference
+  // and the reference a V27 save may hold).
+  expect(tieredNames).toHaveLength(336);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // ADR 053: the 14 schemas of LC_T20_MATCH_V6 sit on their own entry, @lcxxvi/contracts/t20-review, off every page until a match uses them.
   expect(Object.entries(t20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(14);
+  // ADR 054: the roster match request V4 and manifest V4 sit on @lcxxvi/contracts/roster-t20-review, for the same reason.
+  expect(Object.entries(rosterT20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(2);
   // And the 7 of LC_ODI_MATCH_V3 on theirs, @lcxxvi/contracts/odi-review.
   expect(Object.entries(odiReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(7);
   // Stage 11A: the save bundle's 5 schemas sit on their own entry, @lcxxvi/contracts/save-bundle, off the first-load bundle.

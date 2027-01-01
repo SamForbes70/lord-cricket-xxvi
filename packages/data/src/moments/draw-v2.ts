@@ -2,7 +2,7 @@ import {
   MATCH_MOMENT_IDS, MATCH_MOMENT_VERSION, MOMENT_CONSEQUENCES_VERSION, MOMENT_DRAW_V2_VERSION,
   type MatchMomentId, type MatchMomentSetup, type MomentConsequence, type MomentExemption,
 } from "@lcxxvi/contracts";
-import { careerChoice, careerOrderOf, careerPlace, planMoment, singleMomentFor, streakerBall, UNUSUAL_ONE_IN, type MomentFormat, type MomentMatch, type MomentPlan } from "./draw-v1.js";
+import { careerChoice, careerOrderOf, careerPlace, planMoment, singleMomentFor, streakerBall, type MomentFormat, type MomentMatch, type MomentPlan } from "./draw-v1.js";
 
 /**
  * LC_UNUSUAL_MOMENT_DRAW_V2 (ADR 052): the same matches, overs and places as V1, with three differences. A moment has a
@@ -44,14 +44,14 @@ const entry = (exempt: MomentExemption | null, plan: MomentPlan<V1Name> | null, 
 export const singleMatchMoment = (match: MomentMatch, exempt: MomentExemption | null = null): MatchMomentSetup => entry(exempt, singleMomentFor(V1_NAMES, match), match.format);
 
 /**
- * The set-up entry of a career's match, for the world state that will hold it (nothing calls it yet). `matchIdOf` names the
- * club's own matches by their number since the career began. The block's moment is in its planned match, or in the first after
- * it in the same block without the runner. V1 needed a note in the browser for that; the career's own fixtures say it here.
+ * The set-up entry of a career's match (ADR 054), and what the career must remember for its next one. `n` is the club's own match
+ * since the career began, counted from 1, and `owedBlock` is what the match before it gave back. A block of 23 has one moment. It is
+ * in the block's planned match or, when the runner is due there, in the first after it in the same block without the runner. V1
+ * needed a note in the browser for that. Nothing here needs a match the career has not reached, so a block can run over two seasons.
  */
-export function careerMatchMoment(input: { saveId: string; n: number; format: MomentFormat; matchIdOf: (n: number) => string; exempt?: MomentExemption | null }): MatchMomentSetup {
-  const { saveId, n, format, matchIdOf } = input, { block, slot } = careerPlace(saveId, n);
-  let due: number | null = null;
-  for (let place = slot; place < UNUSUAL_ONE_IN && due === null; place += 1) { const at = block * UNUSUAL_ONE_IN + place + 1; if (streakerBall(matchIdOf(at)) === null) due = at; }
-  const id = due === n ? careerChoice(careerOrderOf(V1_NAMES, saveId), block, format) : null;
-  return entry(input.exempt ?? null, id && planMoment(id, format, `${saveId}|${matchIdOf(n)}`), format);
+export function careerMatchMoment(input: Readonly<{ careerId: string; n: number; matchId: string; format: MomentFormat; owedBlock: number | null; exempt?: MomentExemption | null }>): Readonly<{ setup: MatchMomentSetup; owedBlock: number | null }> {
+  const { careerId, n, matchId, format } = input, { block, place, slot } = careerPlace(careerId, n);
+  const due = place === slot || (place > slot && input.owedBlock === block), here = due && streakerBall(matchId) === null;
+  const id = here ? careerChoice(careerOrderOf(V1_NAMES, careerId), block, format) : null;
+  return { setup: entry(input.exempt ?? null, id && planMoment(id, format, `${careerId}|${matchId}`), format), owedBlock: due && !here ? block : null };
 }

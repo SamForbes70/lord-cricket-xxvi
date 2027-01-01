@@ -15,11 +15,14 @@ export const BALL_SET_VERSION = "LC_BALL_SET_V1" as const;
 export const BALL_READ_VERSION = "LC_BALL_READ_V1" as const;
 export const BOWLER_CHOICE_VERSION = "LC_BOWLER_CHOICE_V1" as const;
 
+/** A name with a birth date holds only for the player born that day, because worlds and star packs use the same ids for different people. */
+export type T20NamedSpeed = NamedBowlingSpeed & Readonly<{ birthDate?: string }>;
+
 export type T20BowlingPack = Readonly<{
-  manifest: Readonly<{ schemaVersion: "1.0.0"; modelId: "calibrated-t20-05"; packVersion: "LC_CALIBRATED_T20_05_BOWLING_V1"; status: "FINAL";
+  manifest: Readonly<{ schemaVersion: "1.0.0"; modelId: "calibrated-t20-05" | "calibrated-t20-06"; packVersion: "LC_CALIBRATED_T20_05_BOWLING_V1" | "LC_CALIBRATED_T20_06_BOWLING_V1"; status: "FINAL";
     functions: Readonly<{ speed: typeof BOWLING_SPEED_VERSION; ballSet: typeof BALL_SET_VERSION; ballRead: typeof BALL_READ_VERSION; bowlerChoice: typeof BOWLER_CHOICE_VERSION }> }>;
   /** The speed function's bands, and the speeds this version names itself. `sourcePackId` is the world the player is in. */
-  speeds: Readonly<{ bands: typeof BOWLING_SPEED_BANDS; named: readonly NamedBowlingSpeed[] }>;
+  speeds: Readonly<{ bands: typeof BOWLING_SPEED_BANDS; named: readonly T20NamedSpeed[] }>;
   pace: PaceModel;
   balls: BallPack;
 }>;

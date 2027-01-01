@@ -138,6 +138,14 @@ This is owner item 408. Request 18 (item 406) is recorded on the branch `feature
 
 Measured on main at `ece1b05`, with the voices on, 12 computer-played T20 matches in a row: nothing repeats inside one T20 match, but by the twelfth match 77% of the exchanges had been heard in an earlier one, and one line was in all twelve. In four one-day matches the share reached 59%, with 1 to 10 repeats inside three of the four. Causes: with the voices on, 670 recorded exchanges are used before the 1,053 written ones, many sections hold only 2 to 6, and what has been used is forgotten when a match ends.
 
+## 20. Thirteen named cricketers
+
+Sent on 31 December 2026. Requests 18 and 19 are being added on other branches.
+
+> I need the following Cricketers to the Game, all of reasonable abilities, some with a freak ability, the list is: Stan McDougal, John Elias, Regenald Kemp, Drew Yodel, Bobby Dazzler, Tone Baley, Callum Haggis, Craze Parnham, Scott Headbutt, Chris Thommo, Neil Newton, Gene Pahiry, Jimmy Temple. Give each of them a random Quirk, and scatter them between the teams.
+
+Built for three-tier careers on world state V27, which new careers start on `feature/careers-v27-on` once the owner approves the save version. The cast is in [section 15 of the likeness design](PLAYER_LIKENESS_DESIGN.md#15-the-thirteen-named-cricketers).
+
 ## Request 22, 1 January 2027: the Brighton Dads and Lads team
 
 The owner asked for one tier 3 club to become the Brighton Dads and Lads team, with its names, colours and history looked up and used under the owner's permission, two named players, and red-head jokes from the commentators. Being built on `feature/brighton-dads-lads`; the design is `BRIGHTON_DADS_AND_LADS.md` on that branch.

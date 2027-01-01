@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { T20TierMatchCompletionV4 } from "./tiered-reviews.js";
 import { AppliedMatchConditionSchema, ManualUnavailabilitySchema } from "./career.js";
 import { SeasonFixtureSchema, SeasonRoundSchema } from "./competition.js";
 import { CounterSchema, HashSchema, IDSchema, PositiveCounterSchema } from "./core.js";
@@ -486,8 +487,8 @@ export type InternationalCallUps = z.infer<typeof InternationalCallUpsSchema>;
 /** A computer-run tier completion (V1). */
 export type T20TierMatchCompletionV1 = z.infer<typeof T20TierMatchCompletionSchema>;
 export type T20TierMatchCompletionV2 = z.infer<typeof T20TierMatchCompletionV2Schema>;
-/** Any tier completion: V1 (computer-run) or V2 (user-played, stage 4C). */
-export type T20TierMatchCompletion = T20TierMatchCompletionV1 | T20TierMatchCompletionV2;
+/** Any played tier completion: V1 (computer-run), V2 (user-played, stage 4C) or V4 (either, in a world state V27 career). */
+export type T20TierMatchCompletion = T20TierMatchCompletionV1 | T20TierMatchCompletionV2 | T20TierMatchCompletionV4;
 export type T20InternationalMatchCompletion = z.infer<typeof T20InternationalMatchCompletionSchema>;
 export type TierSeasonProjection = z.infer<typeof TierSeasonProjectionSchema>;
 export type TieredCareerDayState = z.infer<typeof TieredCareerDayStateSchema>;

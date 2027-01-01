@@ -109,10 +109,11 @@ export function CapShape(props: ClubRef & { kit?: Kit; plain?: boolean | undefin
   const id = useArtId();
   const kit = props.kit ?? clubKit(props.teamId, props.name, props.colours);
   const { night } = kit.palette;
+  const cloth = kit.cap ?? { light: kit.light, base: kit.base, dark: kit.dark, peak: kit.second };
   return (
     <g strokeLinejoin="round">
       <defs>
-        <radialGradient id={`${id}d`} cx="0.36" cy="0.2" r="0.95"><stop offset="0" stopColor={kit.light} /><stop offset="0.45" stopColor={kit.base} /><stop offset="1" stopColor={kit.dark} /></radialGradient>
+        <radialGradient id={`${id}d`} cx="0.36" cy="0.2" r="0.95"><stop offset="0" stopColor={cloth.light} /><stop offset="0.45" stopColor={cloth.base} /><stop offset="1" stopColor={cloth.dark} /></radialGradient>
         <linearGradient id={`${id}p`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.3" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.5" /></linearGradient>
       </defs>
       <path d="M-37 -10C-42 -48 -20 -62 0 -62C20 -62 42 -48 37 -10C14 -17 -14 -17 -37 -10Z" fill={`url(#${id}d)`} stroke={night} strokeWidth="2" />
@@ -120,7 +121,7 @@ export function CapShape(props: ClubRef & { kit?: Kit; plain?: boolean | undefin
       <circle cx="0" cy="-62" r="3.4" fill={kit.accent} stroke={night} strokeWidth="1.2" />
       <g transform="translate(0 -36) scale(0.27)"><CrestShape teamId={props.teamId} name={props.name} colours={props.colours} detail={!props.plain} /></g>
       <path d="M-38 -11C-14 -19 14 -19 38 -11L37 -7C14 -14 -14 -14 -37 -7Z" fill={kit.accent} stroke={night} strokeWidth="1" />
-      <path d="M-37 -9C-14 -17 14 -17 37 -9C44 -4 46 2 42 5C26 -5 -26 -5 -42 5C-46 2 -44 -4 -37 -9Z" fill={kit.second} stroke={night} strokeWidth="2" />
+      <path d="M-37 -9C-14 -17 14 -17 37 -9C44 -4 46 2 42 5C26 -5 -26 -5 -42 5C-46 2 -44 -4 -37 -9Z" fill={cloth.peak} stroke={night} strokeWidth="2" />
       <path d="M-37 -9C-14 -17 14 -17 37 -9C44 -4 46 2 42 5C26 -5 -26 -5 -42 5C-46 2 -44 -4 -37 -9Z" fill={`url(#${id}p)`} />
       <path d="M-38 -4C-16 -11 16 -11 38 -4" fill="none" stroke={night} strokeOpacity="0.5" strokeWidth="0.9" strokeDasharray="2.4 1.6" />
     </g>

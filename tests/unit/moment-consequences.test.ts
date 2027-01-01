@@ -35,13 +35,24 @@ describe("LC_UNUSUAL_MOMENT_DRAW_V2", () => {
     for (const id of ["human-t20", "m-abc-1", "match-xyz", ""]) expect(singleMatchMoment(match(id)).planned).toBeNull();
   });
   it("gives a career one in every 23 matches without a note in the browser, never in the runner's match", () => {
-    for (let c = 0; c < 40; c += 1) {
-      const saveId = `save-${c}`, matchIdOf = (n: number) => `m-${saveId}-${n}`;
-      const at = Array.from({ length: 12 * UNUSUAL_ONE_IN }, (_, i) => ({ n: i + 1, planned: careerMatchMoment({ saveId, n: i + 1, format: "T20", matchIdOf }).planned })).filter((x) => x.planned);
-      expect(at.map((x) => careerPlace(saveId, x.n).block)).toEqual(Array.from({ length: 12 }, (_, i) => i));
+    let pushed = 0;
+    for (let c = 0; c < 200; c += 1) {
+      const careerId = `career-${c}`, matchIdOf = (n: number) => `m-${careerId}-${n}`, at: { n: number; id: string }[] = [];
+      let owedBlock: number | null = null;
+      for (let n = 1; n <= 12 * UNUSUAL_ONE_IN; n += 1) {
+        const asked = { careerId, n, matchId: matchIdOf(n), format: "T20", owedBlock } as const, x = careerMatchMoment(asked);
+        expect(careerMatchMoment(asked)).toEqual(x);
+        expect(MatchMomentSetupSchema.parse(x.setup)).toEqual(x.setup);
+        if (x.setup.planned) at.push({ n, id: x.setup.planned.id });
+        if (x.owedBlock !== null) { pushed += 1; expect(streakerBall(matchIdOf(n))).not.toBeNull(); }
+        owedBlock = x.owedBlock;
+      }
+      expect(at.map((x) => careerPlace(careerId, x.n).block)).toEqual(Array.from({ length: 12 }, (_, i) => i));
       for (const x of at) expect(streakerBall(matchIdOf(x.n))).toBeNull();
-      expect(new Set(at.slice(0, 11).map((x) => x.planned!.id)).size).toBe(11);
+      expect(new Set(at.slice(0, 11).map((x) => x.id)).size).toBe(11);
     }
+    // The runner did push some moments on, so the note was used.
+    expect(pushed).toBeGreaterThan(5);
   });
   it("writes set-up entries the contract accepts", () => {
     for (const format of FORMATS) for (let i = 0; i < 2000; i += 1) { const e: MatchMomentSetup = singleMatchMoment(match(exhibition(i), format)); expect(MatchMomentSetupSchema.parse(e)).toEqual(e); }

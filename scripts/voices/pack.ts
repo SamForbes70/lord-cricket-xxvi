@@ -11,14 +11,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { SPOKEN_POOL, renderColourLine, voiceKey, type ColourSpeech } from "../../packages/projections/dist/colour/projector.js";
+import { recordedSpeeches, voiceKey, type ColourSpeech } from "../../packages/projections/dist/colour/projector.js";
 
 /** The sound quality of every clip. Change it here and run this again; nothing else knows it. */
 const BIT_RATE = "16k";
 
 const run = promisify(execFile), clips = process.argv[2]!, out = "apps/web/src/voices", PACK_BYTES = 1_250_000;
 const wanted = new Map<string, ColourSpeech>();
-for (const lines of Object.values(SPOKEN_POOL)) for (const { line } of lines) for (const speech of renderColourLine(line, {})) {
+for (const speech of recordedSpeeches()) {
   const key = voiceKey(speech), other = wanted.get(key);
   if (other && (other.text !== speech.text || other.speaker !== speech.speaker)) throw new Error(`Two speeches share ${key}`);
   wanted.set(key, speech);
