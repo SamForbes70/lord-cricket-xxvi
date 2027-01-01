@@ -961,6 +961,15 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 436. **The playtest moves a week, to 9 January 2027,** and uses the newest version under the new name. This replaces item 425.
 437. **Building new features goes on** before and during the playtest.
 
+**The owner's answers on Brighton and the adult lines (1 January 2027, UTC).** The words: "Yes to all", to six numbered questions.
+
+438. **The Brighton voices are right,** judged from a ten-line sample. This is not the full listening review, which stays open.
+439. **The size limits are raised for the Brighton and adult lines:** about 26 KB of text and code over the approved list, about 1.1 MB of Brighton recordings and a similar amount for the adult lines.
+440. **The 60 adult exchanges are recorded.**
+441. **Seven tame older lines are replaced or cut,** one of them with "Bloody hell!". They change only while the setting "Adult humour" is on. One is worded differently from the list the owner saw: the line for three wickets in a row spoke to the bowler, who may be under 18, so it is now about the commentator.
+442. **Brighton and the adult tuning merge,** each once every check passes.
+443. **The Brighton balance is accepted as measured** ([the figures](../pavilion/step13/BRIGHTON_DADS_AND_LADS.md)). Tier 2's lead over tier 3 falls by 2.95 points against a limit of 3, and the range measured (2.39 to 3.51) crosses it. Item 344 still looks at that gap after the playtest.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).
