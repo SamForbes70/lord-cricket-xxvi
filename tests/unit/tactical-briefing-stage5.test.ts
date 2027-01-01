@@ -428,6 +428,8 @@ describe("Stage 5: Tactical briefings, plain-language control trade-offs, legal 
       expect(briefing.ground.pitchTendency).toBe("SPIN_FRIENDLY");
       expect(briefing.teams[0].freshInXI).toBeGreaterThanOrEqual(1);
       expect(briefing.teams[0].tiredInXI).toBeGreaterThanOrEqual(1);
+      // Tiredness carried into a match changes nothing in it, so no sentence speaks of it.
+      expect(briefing.teams.map((team) => team.balanceSummary).join(" ")).not.toMatch(/tired|fresh|fatigue/i);
       expect(briefing.teams[1].selectedCount).toBe(11);
       expect(
         briefing.opponentObservations[1].paceOptions +

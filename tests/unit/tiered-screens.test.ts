@@ -76,10 +76,10 @@ describe("stage 4B screens after a finished season", () => {
       const t = truth.get(p.playerId)!.skills.T20!;
       expect([p.facts!.power, p.facts!.defence, p.facts!.vsPace, p.facts!.vsSpin, p.facts!.control, p.facts!.movement]).toEqual([t.power, t.defence, t.vsPace, t.vsSpin, t.control, t.movement]);
       const innings = cards.flatMap((c) => c.scorecard.innings);
-      const bat = innings.map((i) => i.batting[p.playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0)).slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`);
-      const bowl = innings.map((i) => i.bowling[p.playerId]).filter((l) => l && l.legalBalls > 0).slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`);
-      expect(p.facts!.batting).toEqual(bat);
-      expect(p.facts!.bowling).toEqual(bowl);
+      const bat = innings.map((i) => i.batting[p.playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0)).slice(-5).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`);
+      const bowl = innings.map((i) => i.bowling[p.playerId]).filter((l) => l && l.legalBalls > 0).slice(-5).map((l) => `${l!.wickets}/${l!.runsConceded}`);
+      expect(p.facts!.days.batting.map((d) => d.text)).toEqual(bat);
+      expect(p.facts!.days.bowling.map((d) => d.text)).toEqual(bowl);
       scores += bat.length;
     }
     expect(scores).toBeGreaterThan(20);

@@ -54,7 +54,7 @@ if ($Stop) {
   $h = Get-ServerHealth
   if ($h) {
     try { Invoke-RestMethod -Uri $ShutdownUrl -Method Post -Headers @{ "X-LCXXVI-Shutdown" = "1" } -TimeoutSec 3 | Out-Null } catch {}
-    Write-Host "Stopped Lord Cricket XXVI server on $BaseUrl."
+    Write-Host "Stopped Lord Penwright KC Cricket 2027 server on $BaseUrl."
   } else {
     Write-Host "No running server found on $BaseUrl."
   }
@@ -62,7 +62,7 @@ if ($Stop) {
 }
 
 if (Get-ServerHealth) {
-  Write-Host "Lord Cricket XXVI is already running at $BaseUrl - opening window."
+  Write-Host "Lord Penwright KC Cricket 2027 is already running at $BaseUrl - opening window."
   Open-GameWindow "$BaseUrl/#title"
   exit 0
 }
@@ -89,7 +89,7 @@ if ($nodeOk -and (Test-Path (Join-Path $GameRoot 'serve.mjs'))) {
     Start-Sleep -Milliseconds 200
     if (Get-ServerHealth) {
       Open-GameWindow "$BaseUrl/#title"
-      Write-Host "Opened Lord Cricket XXVI at $BaseUrl (Node.js server)."
+      Write-Host "Opened Lord Penwright KC Cricket 2027 at $BaseUrl (Node.js server)."
       exit 0
     }
   }
@@ -115,7 +115,7 @@ if ($pythonReal) {
     -RedirectStandardError $LogErr | Out-Null
   Start-Sleep -Milliseconds 700
   Open-GameWindow "$BaseUrl/#title"
-  Write-Host "Opened Lord Cricket XXVI at $BaseUrl (Python server)."
+  Write-Host "Opened Lord Penwright KC Cricket 2027 at $BaseUrl (Python server)."
   exit 0
 }
 
@@ -124,12 +124,12 @@ $cscCandidates = @(
   (Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe')
 )
 $csc = $cscCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-$csPath = Join-Path $GameRoot 'LordCricketLauncher.cs'
-$exePath = Join-Path $GameRoot 'LordCricketXXVI.exe'
+$csPath = Join-Path $GameRoot 'LordPenwrightKCCricketLauncher.cs'
+$exePath = Join-Path $GameRoot 'LordPenwrightKCCricket2027.exe'
 
 if ((Test-Path $csPath) -and $csc -and -not (Test-Path $exePath)) {
-  Write-Host 'Building native Windows launcher LordCricketXXVI.exe (first run only)...'
-  $iconPath = Join-Path $GameRoot 'lord-cricket.ico'
+  Write-Host 'Building native Windows launcher LordPenwrightKCCricket2027.exe (first run only)...'
+  $iconPath = Join-Path $GameRoot 'lord-penwright-kc-cricket.ico'
   $iconArgs = @()
   if (Test-Path $iconPath) { $iconArgs = @("/win32icon:$iconPath") }
   # Stage 11B: with the WebView2 SDK files in the folder, the EXE can also open its own window (the shortcut's way).

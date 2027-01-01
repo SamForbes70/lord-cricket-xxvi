@@ -8,7 +8,7 @@ test("production React shell validates commands without pretending to play", asy
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/engineering.html");
   await expect(
-    page.getByRole("heading", { name: "Lord Cricket XXVI" }),
+    page.getByRole("heading", { name: "Lord Penwright KC Cricket 2027" }),
   ).toBeVisible();
   await expect(page.getByText("M0 complete: verified world and immutable T20 setup")).toBeVisible();
   await expect(page.getByText(/SYNTHETIC_ALPHA/)).toBeVisible();

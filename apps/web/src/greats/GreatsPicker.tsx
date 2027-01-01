@@ -1,3 +1,4 @@
+import { PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
 import { useEffect, useMemo, useState } from "react";
 import type { StagedRosterPack, WorldPack } from "@lcxxvi/contracts";
 import greatsUrl from "../../../../packages/data/worlds/all-time-greats-01.json?url";
@@ -60,6 +61,7 @@ export default function GreatsPicker({ world, disabled, onStage }: {
           ))}
         </div>
       </fieldset>
+      <ScoreHelp />
       <ol className="greats-eleven" aria-label={`${side.name}, in batting order`}>
         {greats.filter((g) => g.teamId === theirs).map((g) => <li key={g.player.playerId}><Bust great={g} side={side} /></li>)}
       </ol>
@@ -107,6 +109,7 @@ function Bust({ great: { player: p, country, firstTest, lastTest }, side, place 
     <PlayerPortrait playerId={p.playerId} role={p.role} kit={side.colours} club={side} size={64} />
     <span>
       <strong>{place ? `${place}. ` : ""}{p.name}{place === undefined && p.playerId === side.captainId && " (captain)"}</strong>
+      <PlayerScore player={p} />
       <small>{country}, {firstTest === lastTest ? firstTest : `${firstTest} to ${lastTest}`}</small>
       <small>{roleLabel(p.role)}{p.bowlingStyle && `, ${enumLabel(p.bowlingStyle).toLowerCase()}`}</small>
     </span>

@@ -31,6 +31,7 @@ Reading order is the same in the markup, for the keyboard and on a phone.
    - **The table**: before the club has played, "Season not started" and "14 rounds to play. The table and form guide open after your first match." After that, position "#N of 8", the gap to the top, the record and net run rate, and a five-result form guide (W green, L red, T and N neutral; each result has an accessible label such as "Round 1, home to Moonstone Bay: Lost"). The fixture count and multi-season progress lines moved here.
    - **The board**: the existing season objective card, unchanged.
 3. **Squad news** (what to consider next): up to six faces with the most pressing development first: unavailable, tired, a milestone in reach, form rising, form falling. When the records have nothing to say yet, the heading is "Leading players" and it says so: "No form, fitness or milestone news yet, so these are the highest-rated players in the squad." A summary line gives availability, tiredness (only once a match is played) and how many contracts end this season. Each name opens the player page; Back returns to the Clubhouse.
+   Update, 31 December 2026: the tired note and count were removed, because tiredness between matches changes nothing. See section 4.1 of `docs/pavilion/step13/PLAYER_SCORES_AND_SELECTION.md`.
 4. **Match preparation**: players to watch, pitch and conditions, and the optional tactical briefing, unchanged in content, moved below the decisions.
 
 Removed: the Condition card (hero fatigue percentage) and the Progress card ("0/56"). The fatigue figure is now a per-player note after a match, and progress is a small line in the table card.
@@ -51,7 +52,7 @@ The career masthead and the two navigation rows are compacted for every career p
 | Form guide | `state.projection.appliedMatches` through `clubFormGuide` (new pure function, the same rule as the opponent form in E7) |
 | Board objective | `seasonObjective` and `seasonObjectiveStatus` (E2, unchanged) |
 | Squad availability and fatigue | `service.squadView()` (availability pack and recorded fatigue) |
-| Tired | fatigue at or above `FRESHEN_UP_FATIGUE_BP` (20%), the existing "Freshen up" line; never before the club's first match |
+| Tired | Removed on 31 December 2026: no player came near the 20% it needed ([figures](../step13/PLAYER_SCORES_AND_SELECTION.md)) |
 | Form rising or falling | `playerForm` (E6) trend over the last five innings or spells |
 | Milestones in reach | `playerMilestones` (E6) over career totals from `service.historicalStatistics()`, as the Squad screen does |
 | Contract ends this season | `service.playerContract().expiresAfterSeasonNumber` equals the current season (economy careers only) |

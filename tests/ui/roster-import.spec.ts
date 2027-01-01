@@ -20,7 +20,7 @@ test("imported T20 roster survives match actions, reload and portable import", a
   await page.getByLabel("Import roster").setInputFiles({ name: "roster.json", mimeType: "application/json", buffer: Buffer.from(source) });
   await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toBeVisible();
   await expect(page.getByLabel("Your team").locator("option:checked")).toHaveText("Imported Harbour");
-  await expect(page.locator(".player-choice").filter({ hasText: "Imported Player" }).first()).toBeVisible();
+  await expect(page.getByTestId("setup-squad").locator("li").filter({ hasText: "Imported Player" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   const scoreboard = page.getByTestId("scorestrip");
   await expect(scoreboard).toContainText("Imported Harbour", { timeout: 30_000 });

@@ -23,7 +23,8 @@ test("the first match waits until the player has seen who is leaving", async ({ 
   const named = await leaverIds(page, "contract-warning");
   expect(named.length).toBeGreaterThan(0);
   const first = panel.getByTestId(`contract-leaver-${named[0]}`);
-  await expect(first).toContainText(/(Batter|Bowler|All-rounder|Keeper) · rated \d+/);
+  await expect(first).toContainText(/Batter|Bowler|All-rounder|Keeper/);
+  await expect(first.getByTestId("player-score")).toHaveAccessibleName(/^Score \d+ out of 100, (gun|very good|good|handy|raw)$/);
   await expect(first).toContainText("best XI");
 
   // No way into a match before the choice, whichever button the first round shows.

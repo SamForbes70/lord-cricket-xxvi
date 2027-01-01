@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { T20TeamSelection } from "@lcxxvi/contracts";
 import { battingFigures, bowlingFigures, jobsText, suggestJobs } from "../match/squad-numbers.js";
+import { ScoreBadge } from "../world/ScoreBadge.js";
+import { scoreOfLine } from "../world/player-score.js";
 import type { ClubPlayerView } from "./tiered-views.js";
 import type { TieredOrderView } from "./tiered-runtime.js";
 
@@ -76,6 +78,7 @@ export function BattingOrder({ xi, own, setOwn, started, players, fixtureId, rem
           <ol data-testid="tiered-order">
             {eleven.playerIds.map((id, i) => (
               <li key={id} data-player={id}>
+                {(() => { const p = players.find((x) => x.playerId === id); return p && <ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />; })()}{" "}
                 {nameOf(id)}{" "}
                 {([-1, 1] as const).map((step) => {
                   const word = step < 0 ? "up" : "down";

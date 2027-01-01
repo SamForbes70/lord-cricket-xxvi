@@ -61,7 +61,7 @@ function offlineAssetsPlugin(): Plugin {
       // the worker because its comments are downloaded with the game. A request for part of a file goes straight to the
       // server: a cache cannot keep a part, and the page keeps those itself (src/match/voice-clips.ts). A file there is no
       // room to keep is still served.
-      const swSource = `// Auto-generated deterministic offline shell for Lord Cricket XXVI (${buildId})
+      const swSource = `// Auto-generated deterministic offline shell for Lord Penwright KC Cricket 2027 (${buildId})
 const CACHE_PREFIX = "lcxxvi-offline-";
 const CACHE_NAME = CACHE_PREFIX + ${JSON.stringify(buildId)};
 const MAX_RETAINED_ENGINE_CACHES = 2;

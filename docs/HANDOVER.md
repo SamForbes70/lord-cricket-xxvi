@@ -9,7 +9,7 @@ One page for a person or an AI picking this project up. It points at the evidenc
 
 ## What this is
 
-A browser-based statistical cricket management game: a TypeScript monorepo with a Vite and React web app, deterministic match engines, IndexedDB saves and portable `.lcxxvi` files. On Windows it also runs in its own WebView2 window. Everything is fictional by default. The exception is a new three-tier career, which shows altered names of real clubs and players unless a box is unticked ([build note](pavilion/step5/TIER_NAMES_V2_BUILD.md)). It is an alpha. Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi, default branch `main`.
+**Lord Penwright KC Cricket 2027**, called Lord Cricket XXVI until December 2026 ([what changed and what must not](pavilion/step13/RENAME_LORD_PENWRIGHT.md)). A browser-based statistical cricket management game: a TypeScript monorepo with a Vite and React web app, deterministic match engines, IndexedDB saves and portable `.lcxxvi` files. On Windows it also runs in its own WebView2 window. Everything is fictional by default. The exception is a new three-tier career, which shows altered names of real clubs and players unless a box is unticked ([build note](pavilion/step5/TIER_NAMES_V2_BUILD.md)). It is an alpha. Repository (public): https://github.com/SamForbes70/lord-cricket-xxvi, default branch `main`.
 
 ## Where it stands on `main` (`a0c2e00`)
 
@@ -33,7 +33,7 @@ npm run build
 node start.mjs        # then open http://127.0.0.1:4180/
 ```
 
-On Windows, double-click `Play-Lord-Cricket.bat`. `npm run package:game` writes shareable zips to `release-packages/`. The `windows-game` zip, with the game's own window, comes from the full suite's Windows core leg.
+On Windows, double-click `Play-Lord-Penwright-KC-Cricket.bat`. `npm run package:game` writes shareable zips to `release-packages/`. The `windows-game` zip, with the game's own window, comes from the full suite's Windows core leg.
 
 ## Verify it
 

@@ -1,5 +1,5 @@
 # Stage 11B: fetches the pinned WebView2 SDK (tools/windows/webview2-sdk.json) from nuget.org, refuses it unless its
-# SHA-512 matches the pin, and lays out the files LordCricketXXVI.exe needs beside it:
+# SHA-512 matches the pin, and lays out the files LordPenwrightKCCricket2027.exe needs beside it:
 #   <Destination>\Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll
 #   <Destination>\webview2\{x64,x86,arm64}\WebView2Loader.dll, webview2\LICENSE.txt, webview2\NOTICE.txt
 # Nothing else from the package is extracted. Used by the Windows CI core leg before tools/windows/build-exe.ps1.

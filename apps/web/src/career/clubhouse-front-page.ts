@@ -5,7 +5,6 @@
  * is read, so no persisted format or match result can depend on it.
  */
 import type { AppliedSeasonMatch, SeasonTeamTableRow } from "@lcxxvi/contracts";
-import { FRESHEN_UP_FATIGUE_BP } from "./training-presets.js";
 
 /** Presentation choices for the front page, not calibration. */
 export const CLUBHOUSE_FRONT_PAGE_RULES = {
@@ -13,8 +12,6 @@ export const CLUBHOUSE_FRONT_PAGE_RULES = {
   formMatches: 5,
   /** Faces in the squad strip. */
   squadFaces: 6,
-  /** A player at or above this fatigue is called tired: the same line the "Freshen up" training plan uses. */
-  tiredFatigueBp: FRESHEN_UP_FATIGUE_BP,
   /** League rounds in a season. */
   totalRounds: 14,
 } as const;
@@ -103,7 +100,7 @@ export const ordinal = (n: number): string => {
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 };
 
-export type SquadNoteKind = "UNAVAILABLE" | "TIRED" | "MILESTONE" | "FORM_UP" | "FORM_DOWN" | "CONTRACT" | "PROFILE";
+export type SquadNoteKind = "UNAVAILABLE" | "MILESTONE" | "FORM_UP" | "FORM_DOWN" | "CONTRACT" | "PROFILE";
 export interface SquadNote { kind: SquadNoteKind; text: string }
 
 /** What the screen already knows about one squad player. */
@@ -113,7 +110,6 @@ export interface SquadStripPlayer {
   rating: number;
   unavailable: boolean;
   unavailableReason: string | null;
-  fatigueBp: number;
   /** From playerForm: null until three innings or spells are recorded. */
   formTrend: "UP" | "LEVEL" | "DOWN" | null;
   /** From playerForm, for example "45, 12*, 67" or "2/24, 0/31". */
@@ -133,31 +129,25 @@ export interface SquadStrip {
   developments: boolean;
   faces: SquadFace[];
   unavailable: number;
-  /** Null before the club has played: no fatigue is reported before a match. */
-  tired: number | null;
   /** Contracts that end this season. Counted once in the summary, and shown on a face only as a second note. */
   contractsEnding: number;
 }
 
-const NOTE_ORDER: readonly SquadNoteKind[] = ["UNAVAILABLE", "TIRED", "MILESTONE", "FORM_UP", "FORM_DOWN"];
+const NOTE_ORDER: readonly SquadNoteKind[] = ["UNAVAILABLE", "MILESTONE", "FORM_UP", "FORM_DOWN"];
 
 /**
- * The squad strip: up to six players with something worth knowing, most pressing first (unavailable, tired, a
+ * The squad strip: up to six players with something worth knowing, most pressing first (unavailable, a
  * milestone in reach, form rising, form falling). With nothing to report it shows the highest-rated players with
  * their playing style, and says so. A contract ending is counted in the summary and added to a face as a second note,
- * so a list of identical contract lines never fills the strip. Fatigue is left out until the club has played a match.
+ * so a list of identical contract lines never fills the strip.
  */
 export function squadStrip(
   players: readonly SquadStripPlayer[],
-  clubMatchesPlayed: number,
   limit: number = CLUBHOUSE_FRONT_PAGE_RULES.squadFaces,
 ): SquadStrip {
   const notesOf = (player: SquadStripPlayer): SquadNote[] => {
     const notes: SquadNote[] = [];
     if (player.unavailable) notes.push({ kind: "UNAVAILABLE", text: player.unavailableReason ? `Unavailable: ${player.unavailableReason}` : "Unavailable" });
-    if (clubMatchesPlayed > 0 && player.fatigueBp >= CLUBHOUSE_FRONT_PAGE_RULES.tiredFatigueBp) {
-      notes.push({ kind: "TIRED", text: `Tired, ${Math.round(player.fatigueBp / 100)}% fatigue` });
-    }
     for (const milestone of player.milestones) notes.push({ kind: "MILESTONE", text: milestone });
     const recent = player.formDiscipline === "BOWLING" ? "spells" : "innings";
     if (player.formTrend === "UP") notes.push({ kind: "FORM_UP", text: `Form rising: last ${recent} ${player.formText}` });
@@ -173,16 +163,14 @@ export function squadStrip(
     .sort((a, b) => NOTE_ORDER.indexOf(a.notes[0]!.kind) - NOTE_ORDER.indexOf(b.notes[0]!.kind) || byRating(a.player, b.player))
     .slice(0, limit);
   const unavailable = players.filter((player) => player.unavailable).length;
-  const tired = clubMatchesPlayed > 0 ? players.filter((player) => player.fatigueBp >= CLUBHOUSE_FRONT_PAGE_RULES.tiredFatigueBp).length : null;
   const contractsEnding = players.filter((player) => player.contractEnding).length;
   if (noted.length > 0) {
-    return { developments: true, faces: noted.map(({ player, notes }) => ({ playerId: player.playerId, notes: withContract(player, notes) })), unavailable, tired, contractsEnding };
+    return { developments: true, faces: noted.map(({ player, notes }) => ({ playerId: player.playerId, notes: withContract(player, notes) })), unavailable, contractsEnding };
   }
   return {
     developments: false,
     faces: [...players].sort(byRating).slice(0, limit).map((player) => ({ playerId: player.playerId, notes: withContract(player, [{ kind: "PROFILE", text: player.style }]) })),
     unavailable,
-    tired,
     contractsEnding,
   };
 }

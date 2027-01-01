@@ -8,7 +8,7 @@ test("the bare address opens the title screen, with the wordmark as the first he
   page.on("pageerror", (err) => pageErrors.push(err.message));
   await page.goto("/");
   await expect(page.getByTestId("title-screen")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Lord Cricket/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lord Penwright KC Cricket 2027");
   // First launch: the sound question is shown, and its h2 comes after the page's one h1.
   await expect(page.getByTestId("sound-question")).toBeVisible();
   const headings = await page.locator("h1, h2, h3").evaluateAll((nodes) => nodes.map((node) => node.tagName));
@@ -28,6 +28,41 @@ test("the bare address opens the title screen, with the wordmark as the first he
   await expect(page.getByRole("navigation", { name: "Game modes" }).getByRole("link")).toHaveCount(7);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#settings");
   expect(pageErrors).toEqual([]);
+});
+
+test("the game's name fits a laptop, a large screen and a phone held either way, and nothing is pushed off the first screen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("sound-question").getByRole("button", { name: "Keep sound off" }).click();
+  await expect(page.getByTestId("sound-question")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  for (const [width, height] of [[1366, 768], [1920, 1080], [390, 844], [844, 390], [320, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    const seen = await page.evaluate(() => {
+      const box = (selector: string) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector)!);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      // The capitals only. The font's text box is 1.2em high: capitals reach 0.7em up from a baseline 0.2em above its foot.
+      const capitals = (selector: string) => {
+        const { left, right, top, bottom } = box(selector), em = parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
+        return { left, right, top: top + 0.3 * em, bottom: bottom - 0.2 * em };
+      };
+      return { page: document.documentElement.scrollWidth, lord: capitals(".title-lord"), cricket: capitals(".title-cricket"), actions: box(".title-actions") };
+    });
+    const at = `${width}x${height} ${JSON.stringify(seen)}`;
+    expect(seen.page, at).toBeLessThanOrEqual(width);
+    for (const part of [seen.lord, seen.cricket]) {
+      expect(part.left, at).toBeGreaterThanOrEqual(0);
+      expect(part.right, at).toBeLessThanOrEqual(width);
+      expect(part.top, at).toBeGreaterThanOrEqual(0);
+    }
+    // The parts sit side by side, or one above the other on a narrow phone.
+    expect(seen.lord.right <= seen.cricket.left || seen.lord.bottom <= seen.cricket.top, at).toBe(true);
+    // Quick match and Guided first match are on the first screen.
+    expect(seen.actions.bottom, at).toBeLessThanOrEqual(height);
+  }
 });
 
 test("Continue resumes the career, then the match once it is the most recent save", async ({ page }) => {

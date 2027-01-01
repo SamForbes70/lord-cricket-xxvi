@@ -45,7 +45,7 @@ export function AboutPage({ from }: { from: string }) {
       <section className="career-panel" data-testid="about-panel">
         <h2>About this game</h2>
         <p>
-          Lord Cricket XXVI is fictional: 160 invented players in 8 squads, with a larger invented world of 24 clubs in the
+          Lord Penwright KC Cricket 2027 is fictional: 160 invented players in 8 squads, with a larger invented world of 24 clubs in the
           three-tier career. The one exception is the Australian domestic names you can choose for a three-tier career:
           they are altered names of real clubs and players. Matches use the game&apos;s own rules, which are not certified
           against ICC playing conditions and make no claim to match real cricket.
