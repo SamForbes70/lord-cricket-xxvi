@@ -1,0 +1,76 @@
+# Real nations for internationals
+
+Owner request of 24 December 2026 and decisions 274 and 275. The full design, whose recommendations those decisions accepted, is [REAL_NATIONS_INTERNATIONALS_DESIGN.md](../step5/REAL_NATIONS_INTERNATIONALS_DESIGN.md). This page says how it is built.
+
+## How it was before
+
+- The eight invented nations are in `packages/data/worlds/fictional-nations-08-01.json`: eight names and colours, each club's home nation (three clubs a nation) and the nation of each of the 480 starting players, 60 a nation.
+- A player created during a career takes a nation in `tiered-nationality.ts`: a youth player takes the home nation of the club, a free agent a seeded draw, both leaning to a nation that has fallen below 60. The career saves it.
+- At the two naming days `tiered-call-ups.ts` picks 13 for each nation: the best eleven, then a keeper and a bowler, while every club keeps 14 available players, a keeper and six who can bowl. Eight nations at 60 players each always fill.
+
+## The ranking
+
+[Unverified in the decision log] The log says only "the May 2026 ranking" and does not list it. The order is the one the step 5 design took from the International Cricket Council's release of 5 May 2026: India, England, Australia, New Zealand, South Africa, Pakistan, West Indies, Bangladesh. The pack keeps the release's date and address. It was not fetched again for this build.
+
+The points are ours ("Lord Cricket nation points"), not the council's: 1,105 for India down in steps of 30 to 895 for Bangladesh.
+
+## What real nations change
+
+The starting players of the third name layer give these numbers:
+
+| Nation | At clubs |
+| --- | --- |
+| Australia | 304 |
+| India | 109 |
+| England | 24 |
+| New Zealand | 15 |
+| South Africa | 11 |
+| West Indies | 8 |
+| Bangladesh | 3 |
+| Pakistan | 1 |
+| Sri Lanka and Afghanistan, which are not in the eight | 3 and 2 |
+
+Six nations cannot fill a squad from the clubs, so invented home-based players fill them.
+
+## Version: a new one, world state V28
+
+Decision 274 allows one new save version. Two ways were open.
+
+- **Folding it into V27.** One version fewer. But V27 is measured, tested and queued, and the 9 January build needs it. Every V27 measurement would have to be taken again, and this work would hold V27 up.
+- **A later version, V28 (chosen).** Safer. No schema, pack, pin or byte of V22 to V27 changes, and it can merge, wait or be dropped by itself.
+
+V28 is V27 with one more field, `nations`: the pack by hash, and the ranking at the end of each finished season. Inside it the season state (V5), progress (V5), calendar (V2), call-ups (V2) and squads (V2) are new because the old ones name the invented pack or hold 13 players. The stored opening is V18 and the export V29. Finished-season records, completions and kept archives are V27's.
+
+Only new careers with the default names use it. A career on the original names or on an edited world still opens as V27 with the invented nations, because the pack gives nations to the players of the third name layer.
+
+## Whose nation is what
+
+Nothing is looked up or guessed by name. In order:
+
+1. A country marked beside the player in the name list is their nation.
+2. Otherwise the country of the competition their club is listed in: Australia for the Big Bash League, the Sheffield Shield, the second eleven and Brighton; India for the Indian Premier League. The first and last of those competitions mark their overseas players, which is why an unmarked player is read as local. [Inference]
+3. The five from Sri Lanka and Afghanistan keep their own country. They play no internationals and are never given another nation.
+4. The stars, guests and named cricketers have no nationality in the data. They count as Australian. [Inference]
+
+**Cases the data does not settle.** Rule 2 gave these a nation though their mark is not "local": 11 Big Bash League replacement players, 8 Big Bash League captains and 6 Indian Premier League captains. Their ids are in the pack under `unmarked`. The 103 players marked "Squad" in the Indian Premier League and the 120 in the Sheffield Shield carry no country mark either; the rule reads them as Indian and Australian.
+
+The two Brighton players under 18 keep their names as they are and have the nation of their club's competition like everyone else there. Selection for a nation starts at 18, so neither can be picked while younger.
+
+## Home-based players
+
+A nation with fewer than 30 club players as the career opens has a group of 16: at least 2 keepers and 7 who can bowl, core ratings no higher than 75. They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place.
+
+They are not saved. Each follows from the pack, the career's seed and the season, so a reload gives the same people. Every invented name was checked against a register of 19,067 cricketers: no family name used is held there by anyone with the same first initial. That register is not in the repository.
+
+## Selection, ranking and fixtures
+
+- Form counts a little: at most 3 points either way, none below 60 balls faced or 48 bowled.
+- A club player counts as 5 better than a home-based one. The nation with fewest club players names first.
+- A 14th place goes to a player aged 18 to 21. They play the third match when the series is 2-0, or the first against a nation at least four places lower.
+- Window 1 keeps the rotation, moved one step a season. Window 2 is set by the ranking as the season opens: the top four play each other and so do the bottom four.
+- A nation without clubs plays at home at plain city names, each on the boundaries and pitch of a ground the game already has.
+- Ranking points carry forward. A winner takes 2 to 8, more against a stronger side.
+
+## Names, colours and emblems
+
+Real country names, two plain colours each, and an emblem drawn in code for the game: a feather, an oak, a sun, a wave, a baobab, a peak, a shell and a boat. None follows a board's badge.
