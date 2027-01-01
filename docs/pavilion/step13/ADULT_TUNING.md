@@ -1,0 +1,85 @@
+# Adult tuning (owner request 23)
+
+Decision: number to be given.
+
+The owner: "the audience for this game is 18+ R, and everything should be tuned to that", with language level B. The tone is the owner's too: "it is a deep simulation, a fun game, with a few side laughs for those in the know." The cricket leads, and the adult jokes are the side laughs.
+
+## What was built
+
+| Part | Where |
+| --- | --- |
+| 60 exchanges for Dot, Barney and Horrie: 12 each on the pub, home, sledging, the crowd and the box | `packages/projections/src/colour/pool-adult.ts` |
+| How often they come, and when they may not | `#adult` in `packages/projections/src/colour/projector.ts` |
+| One line of clubhouse gossip under a match report, 23 lines | `apps/web/src/career/clubhouse-gossip.ts`, `ClubhouseGossip.tsx` |
+| The notice on first start, and the switch "Adult humour" in Settings | `apps/web/src/adult-humour.ts`, `TitleScreen.tsx`, `CareerApp.tsx` |
+
+## The rules for the words
+
+- Allowed: bloody, bugger, bastard, shit, arse, piss, bollocks. Nothing stronger.
+- No line has a slot, so none can name a player, a side or a figure from a match. The only names are Dot, Barney and Horrie (and Dot's surname, once).
+- The jokes are about the three in the box, about people who were never named, and about cricket in general. Nothing is said of anyone on the ground, because a player in any match may be under 18 on the day.
+- No child is in any line, no sex is described, and the subjects the older lines keep off (race, religion, disability, body size and the rest) stay off.
+- Gossip is about staff, committee and supporters. Never players.
+
+`tests/unit/commentary-adult.test.ts` holds all of this. It is a word list and a check for names, not a reader: a person should still read new lines.
+
+## How often
+
+- At least 30 balls (five overs) apart in a T20, 45 in a one-day match and 90 in a five-day match, and none in the first 12 balls. After the gap, each quiet moment has an even chance, so some matches have fewer.
+- Only in a quiet moment: never on a wicket, a boundary with its own remark, a milestone, or just after two quick wickets.
+- Never near the end of a chase: not with 30 or fewer runs wanted, 30 or fewer balls left, or eight wickets down.
+- Never the same one twice in a match. A line not heard in this browser comes before one that has been, as with the other lines.
+- Counted over whole matches by the test: 1 to 6 in each of 12 T20s, 4 or 5 in each of 3 one-day matches, 8 and 6 in 2 five-day matches.
+
+## Nothing but words
+
+The commentary is worked out from the finished feed by hashing the match and the ball. It draws no random number, and the match, its events and its saves never see it. The test plays a match again and compares events and result. With the switch off, one match of each format is compared, by hash, with the words the code gave before this request: they are the same.
+
+With the switch on, later lines in a match can differ from what they would have been, because an adult line takes the place of another. Moving the switch during a match writes that match's talk again, as the voices switch already does.
+
+## Crowd, sledging and career news
+
+- The game has no captions for sledging or for what the crowd shouts, so nothing was there to make rowdier. Those jokes are the sledging and crowd sections of the pool, and show where the commentary shows: the strip under the picture and the Commentary tab.
+- The crowd sentences in the drawn scenes (the streaker, the party) were left alone. They describe the picture.
+- Career stories are worked out each time and not saved, but every one rests on recorded facts about named players, so antics do not belong there. The match report is also worked out each time, so the gossip went under it, in both kinds of career. It is chosen from the round or the date. Nothing is saved.
+- Antics by named players, or antics with a history ("the kit man again"), would need a stored list in the career save, so a new save version, and a check of each player's age on the day. Not built.
+
+## The notice
+
+"Adults only, 18+. Swearing and pub humour. Turn it off in Settings." It is not an official rating and does not call itself one.
+
+It sits in the box that asks about sound, so first start still has one thing to answer, and either sound button also marks it read (`lcxxvi-adult-notice-read` in browser storage). Someone who answered the sound question before there was a notice gets it alone, once, with "Got it". It is a notice, not a gate: it does not ask for an age, and a link straight to a career or a match does not pass it.
+
+Because it shares the box, no existing browser test needed a change, in one place or many. `tests/ui/adult-humour.spec.ts` checks both forms at 1366x768 and 390x844, by keyboard, with Quick match and Guided first match on the first screen.
+
+## The switch, and the Brighton lines
+
+"Adult humour" is on the Settings page and on unless switched off (`lcxxvi-adult-humour`). Off means no adult lines and no gossip.
+
+The Brighton lines are on another branch, with their own cheeky section, `red.cheeky`. When the two meet, one condition applies the switch to it. In `#brightonChat`:
+
+```ts
+if (this.context.adult === true && who.adult && CHEEKY_RED_LINES_ON[who.name] === true && this.#cheeky < CHEEKY_A_MATCH) ...
+```
+
+`use-lively.ts` already passes `adult`, and `continueLivelyCommentary` already compares it. The Brighton tests that expect cheeky lines will need `adult: true` in their context.
+
+## Recording
+
+None of the 60 is recorded, so with the voices on they are read and not heard. `npx tsx scripts/voices/lines.ts adult` lists what to record: 189 speeches (Barney 94, Dot 88, Horrie 7), 8,153 characters. Once recorded they must also be allowed by the pack script, which packs the spoken pool only.
+
+## Tame lines to consider
+
+These are recorded, and changing a word orphans the recording, so they were not touched. Suggestions only:
+
+| Now | Could be |
+| --- | --- |
+| B: Crikey! Blimey! And whatever comes after blimey! | B: Crikey! Blimey! Bloody hell! |
+| B: Three in a row! Oh my goodness! Oh my giddy goodness! | B: Three in a row! You beautiful bastard! |
+| B: Nothing! Not a sausage! | B: Nothing! Bugger all! |
+| B: That raced away like a dog with a sausage! | B: That's gone like a bloke who's heard his wife's car! |
+| B: Knock knock. (and the three speeches after it) | Cut |
+| B: Pick a card, any card. (and the speeches after it) | Cut |
+| B: Not even a wide! That's just rude. (Langport, all out for nought) | B: Not even a wide! Tight bastards. |
+
+"Hell" is not on the agreed list, so the first needs a yes.

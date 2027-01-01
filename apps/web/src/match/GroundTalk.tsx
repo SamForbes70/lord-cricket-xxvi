@@ -8,7 +8,7 @@ import type { ColourExchange } from "./lively-talk.js";
 import { useHeard, useLively, type TalkSource } from "./use-lively.js";
 
 /** Stories and jokes are as good a ball later; anything about the play goes when the next ball is bowled. */
-const KEEPS = /^(?:tale|joke|wise|banter|horrie|saga\..*|yarn\.(?!if\.).*)$/;
+const KEEPS = /^(?:tale|joke|wise|banter|horrie|saga\..*|adult\..*|yarn\.(?!if\.).*)$/;
 
 /** The newest exchange since the last ball was bowled, that ball included, or a story from the ball before it. */
 export function exchangeToShow(entries: TalkSource["entries"], exchanges: ReadonlyMap<number, ColourExchange>): ColourExchange | null {

@@ -12,6 +12,7 @@ import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import { fnv1a32 } from "../commentary-phrases.js";
 import { MATCH_LINES } from "./pool-match.js";
 import { PLAY_LINES } from "./pool-play.js";
+import { ADULT_LINES } from "./pool-adult.js";
 import { OFFTRACK_LINES, SAGAS } from "./pool-offtrack.js";
 import { RUN_LINES } from "./pool-runs.js";
 import { REVIEW_LINES } from "./pool-reviews.js";
@@ -77,6 +78,8 @@ export interface ColourContext {
    * as lines to be heard. The list of turns may grow, but only by sequences not yet read, so nothing already said changes.
    */
   readonly atHand?: { readonly lines: ReadonlySet<string>; readonly turns: readonly number[] };
+  /** Owner request 23: the jokes for adults as well. Without it the commentary is word for word what it was before them. */
+  readonly adult?: boolean;
 }
 
 type Facts = Record<string, string | number | null>;
@@ -132,6 +135,16 @@ export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object
 ]);
 /** The lines with a name or a figure in them, which can only be read. */
 const READ_POOL: typeof SPOKEN_POOL = Object.fromEntries(Object.keys(COLOUR_POOL).map((kind) => [kind, written(kind).filter(({ line }) => line.includes("{"))]));
+/**
+ * The jokes for adults. They are in neither pool above: those are what is recorded and what is compared for repeated jokes,
+ * and both must stay the same when these are switched off.
+ */
+export const ADULT_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
+  Object.entries(ADULT_LINES).map(([kind, text]) => [kind, text.trim().split("\n").map((line, at) => ({ id: `${kind}.${at}`, line }))]),
+);
+/** At least this many balls between two of them (five overs; longer in the longer games), and how likely one is once it is due. */
+export const ADULT_GAP: Readonly<Record<Format, number>> = { T20: 30, ODI: 45, RED_BALL: 90 };
+const ADULT_SHARE = 0.5;
 /**
  * Gags whose story takes days and not hours go on from match to match, a chapter at a time: all of the newer ones, and three
  * of the older. The other older ones (a cake going down, a car with its lights on) belong to one afternoon and stay in one match.
@@ -327,6 +340,8 @@ export class LivelyCommentary {
   /** What the yarns of this match have been about, and the kind of the last chat. */
   readonly #topics: string[] = [];
   #lastChat: string | null = null;
+  /** The ball the last joke for adults was told on. A match starts with a couple of overs of cricket. */
+  #adultAt: number | null = null;
   /** No wicket, dropped catch, misfield, wide or no ball yet in the match. */
   #spotless = true;
   #sagaTurn = 0;
@@ -563,6 +578,22 @@ export class LivelyCommentary {
     this.#said = true;
     const gaps = GAPS[this.#format];
     this.#gap = gaps[this.#hash("gap") % gaps.length]!;
+  }
+  /** A joke for adults, now and then: never in a chase that is near its end, and never the same one twice in a match. */
+  #adult(inn: Innings, chase: Chase | null): boolean {
+    if (this.context.adult !== true) return false;
+    const gap = ADULT_GAP[this.#format];
+    if (this.#balls - (this.#adultAt ?? 12 - gap) < gap || !this.#chance("adult", ADULT_SHARE)) return false;
+    if (chase && (inn.wickets >= 8 || chase.need <= 30 || (chase.ballsLeft !== null && chase.ballsLeft <= 30))) return false;
+    const ready = Object.entries(ADULT_POOL).flatMap(([kind, lines]) => lines.map((x) => ({ kind, ...x, last: this.#lastHeard(x.line) })))
+      .filter(({ line }) => !this.#used.has(line) && (!hasHorrie(line) || this.#metHorrie()));
+    // One never heard, or else the one unheard for longest.
+    const least = Math.min(...ready.map(({ last }) => last)), choices = ready.filter(({ last }) => last === least);
+    if (choices.length === 0) return false;
+    const { kind, id, line } = choices[this.#hash("line:adult") % choices.length]!;
+    this.#commit(kind, id, line, "CHAT", {});
+    this.#adultAt = this.#balls;
+    return true;
   }
   /** The next chapter of the next running gag, taking them in turn, those that go on from match to match first. */
   #saga(): boolean {
@@ -918,6 +949,7 @@ export class LivelyCommentary {
         .find((line) => !this.#used.has(line) && this.#canBeHeard(line) && this.#mayTell(line, TOPIC_OF.get(line)));
       const place = second && Object.entries(YARNS).flatMap(([kind, lines]) => lines.map((x) => ({ kind, ...x }))).find(({ line }) => line === second);
       if (place) return this.#commit(place.kind, place.id, place.line, "CHAT", {});
+      if (this.#adult(inn, chase)) return;
     }
     // A bye just after two wickets, say: nothing here is true of it, so nothing is said.
     if (options.length === 0) return;
@@ -1033,7 +1065,7 @@ export function continueLivelyCommentary(previous: LivelyCommentary | null, entr
   const last = previous?.last ?? null;
   const at = previous ? entries[previous.consumed - 1] : undefined;
   const same = previous !== null && !previous.signedOff && previous.context.format === context.format && previous.context.matchKey === context.matchKey
-    && (previous.context.spoken === true) === (context.spoken === true) && previous.context.heard === context.heard && previous.context.atHand === context.atHand && previous.context.playerNames.join("|") === context.playerNames.join("|");
+    && (previous.context.spoken === true) === (context.spoken === true) && (previous.context.adult === true) === (context.adult === true) && previous.context.heard === context.heard && previous.context.atHand === context.atHand && previous.context.playerNames.join("|") === context.playerNames.join("|");
   const grows = previous !== null && same && last !== null && at !== undefined
     && at.sequence === last.sequence && at.presentationDigest === last.presentationDigest && at.text === last.text;
   const lively = grows ? previous : new LivelyCommentary(context);
