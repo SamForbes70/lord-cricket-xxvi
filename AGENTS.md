@@ -1,4 +1,4 @@
-# Lord Penwright Cricket 2027: Codex project instructions
+# Lord Penwright KC Cricket 2027: Codex project instructions
 
 The game was called Lord Cricket XXVI until December 2026. Never rename the internal uses that saves depend on ([the list](docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md)); `tests/unit/game-name.test.ts` fails if the old name returns where a player reads it.
 

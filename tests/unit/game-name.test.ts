@@ -17,7 +17,7 @@ function filesUnder(path: string): string[] {
 }
 
 describe("the game's name", () => {
-  it("is Lord Penwright Cricket 2027 in everything a player reads", () => {
+  it("is Lord Penwright KC Cricket 2027 in everything a player reads", () => {
     const files = [
       ...filesUnder("apps/web"),
       ...readdirSync(join(root, "packages")).flatMap((name) => filesUnder(`packages/${name}/src`)),
@@ -33,14 +33,14 @@ describe("the game's name", () => {
     const old = files.flatMap((file) => findOldName(file, readFileSync(join(root, file), "utf8")));
     expect(old, `The game is called ${GAME_NAME}. Change these, or see docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md:\n${old.join("\n")}\n`).toEqual([]);
     // File names a player sees.
-    expect(files.filter((file) => /lord-?cricket/i.test(file))).toEqual([]);
+    expect(files.filter((file) => /lord-?(?:penwright-?)?cricket/i.test(file))).toEqual([]);
   });
 
   it("the check names the file and line, and lets the listed internal uses through", () => {
     expect(findOldName("a.tsx", "one\n<h1>Lord Cricket <span>XXVI</span></h1>")).toEqual([
       expect.stringMatching(/^a\.tsx:2: /), expect.stringMatching(/^a\.tsx:2: /),
     ]);
-    for (const text of ["LORD CRICKET", "Lord\n  Cricket", "Lord&nbsp;Cricket", "Lord <b>Cricket</b>", "`lord-cricket-${day}.lcxxvi`", "LordCricketXXVI.exe", '"Play-Lord-Cricket.bat"', 'screen: ["XXVI"]'])
+    for (const text of ["Lord Penwright Cricket 2027", "lord-penwright-cricket-scorecard.csv", "LordPenwrightCricket2027.exe", "LORD CRICKET", "Lord\n  Cricket", "Lord&nbsp;Cricket", "Lord <b>Cricket</b>", "`lord-cricket-${day}.lcxxvi`", "LordCricketXXVI.exe", '"Play-Lord-Cricket.bat"', 'screen: ["XXVI"]'])
       expect(findOldName("a.tsx", text), text).toHaveLength(1);
     for (const text of [GAME_NAME, 'indexedDB.open("lord-cricket-xxvi", 1)', '"{\\"app\\":\\"lord-cricket-xxvi\\"', "%LOCALAPPDATA%\\LordCricketXXVI,", "@lcxxvi/domain", "career.lcxxvi", "LCXXVI_TEST_HOOKS"])
       expect(findOldName("a.tsx", text), text).toEqual([]);

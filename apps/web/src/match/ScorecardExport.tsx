@@ -10,7 +10,7 @@ export function ScorecardExport({ view }: { view: View }) {
     const url = URL.createObjectURL(new Blob([scorecardCsv(rows)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "lord-penwright-cricket-scorecard.csv";
+    link.download = "lord-penwright-kc-cricket-scorecard.csv";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

@@ -126,7 +126,7 @@ export async function buildBrowserBackup(now = new Date()): Promise<Blob> {
 /** Starts the download of a backup and resolves once the browser has been handed the file. */
 export async function downloadBrowserBackup(): Promise<string> {
   const blob = await buildBrowserBackup();
-  const name = `lord-penwright-cricket-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
+  const name = `lord-penwright-kc-cricket-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

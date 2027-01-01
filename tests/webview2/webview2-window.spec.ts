@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } fr
 import { join, resolve } from "node:path";
 import { measureTotalApplicationMemory } from "../acceptance/memory-probe.js";
 
-// Stage 11C: LordPenwrightCricket2027.exe opens the game in its own WebView2 window (stage 11B) on http://localhost:4181 with
+// Stage 11C: LordPenwrightKCCricket2027.exe opens the game in its own WebView2 window (stage 11B) on http://localhost:4181 with
 // its user data folder under %LOCALAPPDATA%\LordCricketXXVI. Started with a remote debugging port, the window is
 // driven over the Chrome DevTools Protocol: the title loads, the service worker and a dedicated worker start, the
 // first-run notice's "Restore from a backup..." opens Settings at Save safety (stage 11A), a save is created and
@@ -13,7 +13,7 @@ import { measureTotalApplicationMemory } from "../acceptance/memory-probe.js";
 // Run with: npx playwright test --config playwright.webview2.config.ts (Windows, after building the EXE).
 
 const repoRoot = process.cwd();
-const exe = resolve(process.env.LCXXVI_WEBVIEW2_EXE ?? join(repoRoot, "LordPenwrightCricket2027.exe"));
+const exe = resolve(process.env.LCXXVI_WEBVIEW2_EXE ?? join(repoRoot, "LordPenwrightKCCricket2027.exe"));
 const base = "http://localhost:4181";
 const cdpPort = Number(process.env.LCXXVI_WEBVIEW2_CDP_PORT ?? "9333");
 const dataRoot = join(process.env.LOCALAPPDATA ?? "", "LordCricketXXVI");
@@ -70,11 +70,11 @@ async function startWindow(dataDir?: string): Promise<Running> {
   let h: Running["health"] | null = null;
   rmSync(join(dataDir ?? dataRoot, "launcher.log"), { force: true });
   for (let i = 0; i < 90 && !h; i += 1) {
-    if (child.exitCode !== null) throw new Error(`LordPenwrightCricket2027.exe exited early with code ${child.exitCode}`);
+    if (child.exitCode !== null) throw new Error(`LordPenwrightKCCricket2027.exe exited early with code ${child.exitCode}`);
     h = await health();
     if (!h) await sleep(1000);
   }
-  if (!h) throw new Error(`LordPenwrightCricket2027.exe did not report healthy at ${base} within 90 s.\n${launcherLog(dataDir)}`);
+  if (!h) throw new Error(`LordPenwrightKCCricket2027.exe did not report healthy at ${base} within 90 s.\n${launcherLog(dataDir)}`);
   expect(h.mode, "the EXE served the game in its own WebView2 window, not the Edge fallback").toBe("webview2");
   // The window reports "ready" once its first page has loaded.
   for (let i = 0; i < 90 && h?.window !== "ready"; i += 1) {
@@ -111,7 +111,7 @@ async function stopWindow(running: Running): Promise<void> {
   await running.browser.close().catch(() => undefined);
   if (running.child.exitCode === null) {
     running.child.kill();
-    throw new Error("LordPenwrightCricket2027.exe did not exit after the launcher's own shutdown request");
+    throw new Error("LordPenwrightKCCricket2027.exe did not exit after the launcher's own shutdown request");
   }
   // The window's browser processes hold the user data folder for a moment after the program exits.
   for (let i = 0; i < 30 && webViewProcessCount() > 0; i += 1) await sleep(1000);
@@ -142,7 +142,7 @@ async function savedRows(page: Page): Promise<Record<string, string[]>> {
 }
 
 test("the game's own WebView2 window: loads, starts its workers, backs up, restores and keeps a save across a restart", async () => {
-  if (process.platform !== "win32") throw new Error("This test needs Windows and a built LordPenwrightCricket2027.exe (stage 11C).");
+  if (process.platform !== "win32") throw new Error("This test needs Windows and a built LordPenwrightKCCricket2027.exe (stage 11C).");
   expect(existsSync(exe), `built EXE at ${exe}`).toBe(true);
   rmSync(downloads, { recursive: true, force: true });
   mkdirSync(downloads, { recursive: true });
@@ -155,7 +155,7 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     expect(running.health.webview2 ?? "").toMatch(/^\d+\.\d+\.\d+\.\d+/);
 
     // The title loads, in the program's own user data folder.
-    await expect(page).toHaveTitle(/Lord Penwright Cricket 2027/);
+    await expect(page).toHaveTitle(/Lord Penwright KC Cricket 2027/);
     await expect(page.getByRole("button", { name: /Quick match/ })).toBeVisible({ timeout: 60_000 });
     expect(existsSync(join(dataRoot, "WebView2", "EBWebView")), `user data folder under ${dataRoot}`).toBe(true);
 
@@ -204,13 +204,13 @@ test("the game's own WebView2 window: loads, starts its workers, backs up, resto
     await expect(page.getByTestId("save-safety-backup-status")).toContainText(/Backup ready: 1 save and \d+ records?/, { timeout: 120_000 });
     const download = await downloading;
     if (download) {
-      expect(download.suggestedFilename()).toMatch(/^lord-penwright-cricket-saves-.*\.lcxxvi-saves$/);
+      expect(download.suggestedFilename()).toMatch(/^lord-penwright-kc-cricket-saves-.*\.lcxxvi-saves$/);
       const file = join(downloads, download.suggestedFilename());
       await download.saveAs(file);
       test.info().annotations.push({ type: "backup-download", description: "taken through the Playwright download event" });
     }
     for (let i = 0; i < 60 && !backup; i += 1) {
-      const done = readdirSync(downloads).filter((f) => /^lord-penwright-cricket-saves-.*\.lcxxvi-saves$/.test(f));
+      const done = readdirSync(downloads).filter((f) => /^lord-penwright-kc-cricket-saves-.*\.lcxxvi-saves$/.test(f));
       const file = done[0] ? join(downloads, done[0]) : undefined;
       if (file && statSync(file).size > 0) backup = file;
       else await sleep(1000);
