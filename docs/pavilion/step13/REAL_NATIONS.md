@@ -58,7 +58,7 @@ The two listed players who are under 18 in real life, `p273` and `p280`, stay as
 
 ## Home-based players
 
-A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place.
+A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. Their usual level is 67, 66, 67, 65, 63, 62, 61 and 60 in the order of the ranking (first set at 65 to 69, which put Pakistan's thirteen invented players above India). They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place. About one group in six (273 of 1,600 drawn) has nobody of that age, and the junior place then stays empty.
 
 They are not saved. Each follows from the pack, the career's seed and the season, so a reload gives the same people. Every invented name was checked against a register of 19,067 cricketers: no family name used is held there by anyone with the same first initial. That register is not in the repository.
 
@@ -74,3 +74,37 @@ They are not saved. Each follows from the pack, the career's seed and the season
 ## Names, colours and emblems
 
 Real country names, two plain colours each, and an emblem drawn in code for the game: a feather, an oak, a sun, a wave, a baobab, a peak, a shell and a boat. None follows a board's badge.
+
+## Results
+
+Measured on 1 January 2027 at the numbers above, with `nations-measure.ts`, `nations-summary.ts` and `nations-spread.ts` in `scripts/step13/careers`. Raw rows are not committed.
+
+**Six seasons of one V28 career** (seed `lcxxvi-nations-02`, computer plays everything):
+
+| Target | Result |
+| --- | --- |
+| No season stops | PASS, 6 of 6 |
+| At least 14 available at every club | PASS, 14 |
+| At most 6 away from one club in a window | PASS, 6 |
+| 1.5 to 4 nations change place a season | PASS, 2.8 |
+| First beats eighth 60 to 85% | PASS, 67%, but only 3 matches |
+| A season under 150 s of processor time | FAIL, up to 205 s. V27 took 207 s on the same busy machine, so the nations add nothing measurable |
+| At least 2 leaders in 20 seasons | 2 in 6 seasons (India, Australia). Twenty seasons NOT RUN |
+| Import under 768 MiB of memory | NOT RUN |
+
+| Nation | Invented players in a squad, mean (range) | Won of 36 | Points after season 6 (start) |
+| --- | --- | --- | --- |
+| India | 0 | 18 | 1,079 (1,105) |
+| England | 3.9 (3 to 6) | 12 | 998 (1,075) |
+| Australia | 0 | 33 | 1,148 (1,045) |
+| New Zealand | 5.7 (5 to 6) | 16 | 1,020 (1,015) |
+| South Africa | 5.6 (3 to 9) | 18 | 1,010 (985) |
+| Pakistan | 13.0 (12 to 14) | 11 | 900 (955) |
+| West Indies | 7.0 (5 to 9) | 12 | 901 (925) |
+| Bangladesh | 9.8 (9 to 12) | 17 | 944 (895) |
+
+**Australia is too strong.** In 672 innings between the first squads of two new careers it won 99% of its matches, and 40 innings of all nations ended under 60. With the stars, guests and named cricketers left out it won 80% (448 innings) and 9 ended under 60. No rating was changed, so this waits for the owner: rule 4 above is the cause.
+
+**Club cricket.** On one seed the opening squads, contracts and club fixtures are the same as V27's, and so are all 48 club matches before the first squads are named. After that different players are away, so results differ.
+
+**Older careers.** `v26-goldens.ts` passes: V24, V25 and V26 are the same bytes. One V27 season and its close gives the same hash at every match day as the code this branch started from.
