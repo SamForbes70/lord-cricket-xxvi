@@ -58,7 +58,7 @@ The two listed players who are under 18 in real life, `p273` and `p280`, stay as
 
 ## Home-based players
 
-A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. Their usual level is 67, 66, 67, 65, 63, 62, 61 and 60 in the order of the ranking (first set at 65 to 69, which put Pakistan's thirteen invented players above India). They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place. About one group in six (273 of 1,600 drawn) has nobody of that age, and the junior place then stays empty.
+A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. Their usual level is 67, 66, 67, 65, 63, 62, 61 and 60 in the order of the ranking (first set at 65 to 69, which put Pakistan's thirteen invented players above India). They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one turning 19 to 21 that year takes the place. One place in every group is always held by someone of that age, who leaves at 22, so there is always a player aged 18 to 21 on both naming days and never anyone under 18. (As first built, one group in six had nobody of that age.)
 
 They are not saved. Each follows from the pack, the career's seed and the season, so a reload gives the same people. Every invented name was checked against a register of 19,067 cricketers: no family name used is held there by anyone with the same first initial. That register is not in the repository.
 
@@ -145,3 +145,32 @@ Every arm plays the first squads of careers `lcxxvi-nations-spread-1` to `4`, 16
 | E5 | No squad under 13, every club keeps 14 |
 
 Nothing here may change an existing player's rating, or anything in V27 or older.
+
+### Results, 1 January 2027
+
+Each arm is 3,584 innings on careers 1 to 4. Share of matches won by each nation:
+
+| Nation | a, and b | c | d, no stars at all | f |
+| --- | --- | --- | --- | --- |
+| India | 54% | 46% | 50% | 48% |
+| England | 48% | 26% | 27% | 48% |
+| Australia | 100% | 99% | 74% | 67% |
+| New Zealand | 55% | 53% | 59% | 49% |
+| South Africa | 48% | 46% | 51% | 56% |
+| Pakistan | 40% | 58% | 64% | 40% |
+| West Indies | 26% | 27% | 28% | 48% |
+| Bangladesh | 30% | 44% | 47% | 43% |
+| **E1** strongest, 60 to 75% | FAIL 99.8% | FAIL 99.2% | PASS 73.8% | PASS 66.9% |
+| **E2** weakest, 30% or more | FAIL 26.5% | FAIL 25.9% | FAIL 27.5% | PASS 40.3% |
+| **E3** widest pairing of the five, 80% or less | FAIL 100% | FAIL 100% | FAIL 89.1% | PASS 66.4% |
+| **E4** club players ahead of home-based | FAIL, England | PASS | PASS | PASS |
+| **E5** squads and clubs | See Results above | NOT RUN | NOT RUN | NOT RUN |
+
+Home-based levels by ranking place (India and Australia have no group, so their 67 is not used): (a) as above; (c) and (d) 67, 56, 67, 68, 65, 68, 63, 65; (f) 67, 66, 67, 65, 63, 65, 60, 61.
+
+- **(c) cannot work.** The stars lift Australia's squad by about 9 points, more than invented players can make up while real players stay ahead of them. England's own club players average about 61, so E4 holds its home-based players down with them.
+- **(d) misses with no star in any squad.** A limit of one or more puts stars back into Australia, so looser limits were not run to the end.
+- **(e) was not played on careers 1 to 4.** Tried on the tuning careers only, with no stars and at most 5 or at most 3 tier 1 players a squad: both missed.
+- **(f) is the only arm that passes E1 to E4.** In a career's order of ability, the 22 go to: India, England, New Zealand, South Africa, West Indies, Bangladesh, Pakistan, Australia, India, England, Pakistan, Bangladesh, South Africa, England, India, Australia, England, West Indies, Bangladesh, South Africa, India, England.
+
+**Recommended: (f), if the owner agrees** that these invented cricketers may play for different countries. It changes no rating, club or name. Until then nothing but the young player's place is in the code, and Australia still wins about 99%. E5 must be measured on (f) before it is built in.
