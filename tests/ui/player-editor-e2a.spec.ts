@@ -74,7 +74,7 @@ test("the player editor edits, saves, survives a reload and restores", async ({ 
   await expect(page.getByTestId("edit-set-picker")).toContainText("plays as an imported roster");
   await page.getByRole("button", { name: "Use its names only" }).click();
   await expect(page.getByTestId("edit-set-note")).toContainText('Names from "Spec set" are ready');
-  await expect(page.locator(".setup .squad").first()).toContainText("The Wall");
+  await expect(page.getByTestId("setup-squad").first()).toContainText("The Wall");
 
   await page.goto("/#player-editor");
   await page.getByLabel("Edited only").check();

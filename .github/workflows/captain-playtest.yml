@@ -22,7 +22,7 @@ jobs:
       - run: node scripts/package-game.mjs "$RUNNER_TEMP/playtest"
       - uses: actions/upload-artifact@v4
         with:
-          name: lord-penwright-cricket-captains-pavilion
-          path: ${{ runner.temp }}/playtest/lord-penwright-cricket-2027-game-*.zip
+          name: lord-penwright-kc-cricket-captains-pavilion
+          path: ${{ runner.temp }}/playtest/lord-penwright-kc-cricket-2027-game-*.zip
           if-no-files-found: error
           retention-days: 30

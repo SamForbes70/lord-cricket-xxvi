@@ -10,7 +10,7 @@ The one page to hand each player is [JANUARY_2027_PLAYER_SCRIPT.md](JANUARY_2027
 
 ## Before the first person
 
-1. Use one build for all five people, and do not change it part way. It is `6fc44ba` (owner item 386). Write its commit (from `VERSION.txt`) on every sheet.
+1. Use one build for all five people, and do not change it part way. It is `dffb4b5` (branch `playtest/january-2027-badge`): `6fc44ba` with only the Hobart badge redrawn (owner item 412). The zip's SHA-256 is `d4b0826505c113646fbe0fecfb0d2008245e259da23142385e22df0d7877c7c7`. Write its commit (from `VERSION.txt`) on every sheet.
 2. Install it on the laptop you will use and play one quick match on it yourself.
 3. Give each person an empty game: a separate Windows account, with the site data for `127.0.0.1:4180` deleted between people ([plan, section 5.4](../HUMAN_EVALUATION_PLAN.md#54-starting-save-state)). The title screen must show no Continue button.
 4. Choose people who follow cricket and had no part in the game. Do not tell them what has changed or what you hope to see.

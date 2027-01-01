@@ -117,6 +117,6 @@ The lines are in `packages/projections/src/colour/pool-brighton.ts`, apart from 
 - No line is said twice in a match.
 - Lines about hangovers, divorce and beer are about the club in general or a friend of Barney's, never a named man.
 
-**To record:** none of these has a voice yet, so they are read and not heard. `npx tsx scripts/voices/lines.ts --brighton` lists the 136 speeches: 72 for Barney, 60 for Dot and 4 for Horrie. Those with a name in them are listed with "Penwright"; a match with both men uses full names, which would need their own recordings.
+**Recorded:** all of them. `npx tsx scripts/voices/lines.ts --brighton` lists the 184 speeches: 136 with "Penwright" where a man is named, and the 24 of those that name one again with each full name, because a match with both men uses full names. They are fetched when wanted, like the other newer recordings, and not stored for offline play.
 
 Nobody has yet judged whether the lines are funny. The tests cannot.

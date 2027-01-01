@@ -79,7 +79,7 @@ test("a calibrated-t20-05 match is played, saved, reopened and played on through
   await watchWorker(page);
   // The set-up offers Moonstone Bay with Halen Orinmere for this match only, and leaves an eleven the person changed alone.
   await page.goto("/#exhibition");
-  const side = page.locator(".team-grid .panel").first(), halen = side.locator("label", { hasText: "Halen Orinmere" }).getByRole("checkbox");
+  const side = page.locator(".team-grid .panel").first(), halen = side.getByRole("checkbox", { name: "Pick Halen Orinmere" });
   const format = page.getByRole("combobox", { name: "Format", exact: true });
   await expect(page.getByRole("button", { name: "Confirm XIs and start" })).toBeEnabled({ timeout: 30_000 });
   await side.getByRole("combobox").first().selectOption({ label: "Moonstone Bay" });

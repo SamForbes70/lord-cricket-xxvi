@@ -3,6 +3,8 @@
  * worker from what the save already holds. Read only: nothing here changes the career, the simulation or a persisted
  * format. The page gets plain text and numbers and only lays them out.
  */
+import { ballsLately } from "../world/freshness.js";
+import type { Freshness } from "../selection/selection-rows.js";
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
   CashTopUpSetting, ClubBudgetBasis, AnyNationPack, CompletedTieredSeasonRecord, NationId, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
@@ -14,6 +16,7 @@ import { cashTopUpLimitK } from "@lcxxvi/data/tiered";
 import { playerQuirk } from "@lcxxvi/data/tiered-quirks";
 import { formatGameDate } from "../career/format.js";
 import { pickSkills, type FactSkills } from "../match/player-facts.js";
+import { recentDays, type RecentDays } from "../world/player-form.js";
 import {
   exactScoutedPlayer, knowledgeOf, nationsTable, homeBasedPlayers, isRealNationPack, nationClubCounts, nationRankingAfter, openingNationRanking, outsideCountryOf, tieredSaveNationOf, tieredSaveNations, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, tieredSavePositions, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
@@ -37,6 +40,8 @@ export type InternationalWindowView = {
 };
 export type SquadPlayerView = {
   playerId: string; name: string; club: string; isUserClub: boolean; cover: "Keeper cover" | "Bowling cover" | null;
+  /** `ratings`: the line the user's club may see (`ratingsText`), exact for its own player and a range or not known for anyone else. */
+  role: string; ratings: string;
   /** World state V28: an invented player with no club, who has no profile, and the squad's junior place. */
   homeBased: boolean; junior: boolean;
 };
@@ -59,12 +64,18 @@ export type ClubPlayerView = {
   bowling: string; position: number | null;
 };
 export type PlayerFactsView = FactSkills & PlayerFactsBase;
-type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; batting: string[]; bowling: string[];
+type PlayerFactsBase = { role: string; batHand: "L" | "R"; bowlHand: "L" | "R"; bowlingStyle: string | null; rotation: number; timing: number; days: RecentDays;
+  /** Balls bowled for the club in the seven days before the next match. */
+  lately: number | null;
+  /** How fresh they start the next match, only in a career where tiredness between matches counts (item 407). Worked out from public scorecards. */
+  freshness?: Freshness;
   variation: number; stamina: number;
   /** The four ratings of the line above the facts (`ratingsText`), so that every screen shows one number for each. */
   bat: number; bowl: number; fielding: number; keeping: number;
   /** `sums`, not "totals", which the press test keeps for hidden scores. Club matches this season, or the finished seasons before the first of this one; null when there are none. */
-  figures: { label: "This season" | "Career"; sums: Stats } | null };
+  figures: ClubFigures | null };
+/** Public match records, so they are shown for anyone: a club's own player, a free agent or a lot in the auction. */
+export type ClubFigures = { label: "This season" | "Career"; sums: Stats };
 export type CashLineView = { seasonNumber: number; date: string; label: string; creditK: number; debitK: number; balanceAfterK: number };
 export type MoneyView = {
   tierNumber: number; tierBudgetK: number; cushionK: number; cashTopUpK: number; cashChargedK: number; budgetK: number; committedK: number; deadCapK: number;
@@ -100,12 +111,12 @@ export type ScoutingView = {
   level: string; feeK: number; setting: string; settingLevel: string;
   levels: { level: string; label: string; feeK: number; widths: string }[];
   /** Stage 8B: `character`, what the club knows of each player's traits (item 160); absent without traits. */
-  freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string; character?: string }[];
+  freeAgents: { playerId: string; name: string; role: string; age: number; seen: number; ratings: string; figures: ClubFigures | null; character?: string }[];
   /** Stage 7D (items 93 to 96): the club's targets this season and, at the season opening, the players it may target. Null before targeted scouting. */
   targeting: {
     note: string; slotsLeft: number; feeK: number; canPick: boolean;
-    targets: { playerId: string; name: string; club: string; ratings: string; character?: string }[];
-    groups: { label: string; players: { playerId: string; name: string; ratings: string }[] }[];
+    targets: { playerId: string; name: string; role: string; club: string; ratings: string; character?: string }[];
+    groups: { label: string; players: { playerId: string; name: string; role: string; ratings: string }[] }[];
   } | null;
 };
 export type HistoryRowView = {
@@ -365,12 +376,13 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
     }),
   }));
   const real = isRealNationPack(ctx.nationPack) ? ctx.nationPack : null;
+  const known = (id: string) => { const p = h.players.get(id), scouted = p && h.scoutedBy(p); return { role: ROLE_LABEL[(p ?? h.home.get(id))?.role ?? ""] ?? "", ratings: scouted ? ratingsText(scouted) : NOT_SCOUTED }; };
   const squads = (ctx.progress?.squads ?? []).map((sq): NationalSquadView => ({
     nation: h.nationName(sq.nationId), windowIndex: sq.windowIndex, short: sq.playerIds.length < 13, look: h.lookOf(sq.nationId),
     players: sq.playerIds.map((id) => {
       const club = h.clubOf.get(id) ?? "", homeBased = h.home.has(id);
       return {
-        playerId: id, name: h.playerName(id), club: homeBased ? "home-based" : real ? `${h.teamName(club)}, tier ${h.season.tiers.findIndex((t) => (t.teamIds as readonly string[]).includes(club)) + 1}` : h.teamName(club), isUserClub: club === userId,
+        playerId: id, name: h.playerName(id), ...known(id), club: homeBased ? "home-based" : real ? `${h.teamName(club)}, tier ${h.season.tiers.findIndex((t) => (t.teamIds as readonly string[]).includes(club)) + 1}` : h.teamName(club), isUserClub: club === userId,
         homeBased, junior: "juniorId" in sq && sq.juniorId === id,
         cover: id === sq.keeperCoverId ? "Keeper cover" : id === sq.bowlerCoverId ? "Bowling cover" : null,
       };
@@ -389,31 +401,38 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
   return { windows, squads, table, played: completions.length, ranking };
 }
 
-/** The latest three scores ("41*") and figures ("2/31") of the season's recorded club matches, oldest first. */
-export function recentClubScores(completions: readonly TieredSeasonCompletion[], playerId: string): { batting: string[]; bowling: string[] } {
-  const played = completions.filter(tierFixturePlayed).sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0)).flatMap((c) => c.scorecard.innings);
-  const bat = played.map((i) => i.batting[playerId]).filter((l) => l && (l.ballsFaced > 0 || l.dismissed || l.runs > 0));
-  const bowl = played.map((i) => i.bowling[playerId]).filter((l) => l && l.legalBalls > 0);
-  return { batting: bat.slice(-3).map((l) => `${l!.runs}${l!.dismissed ? "" : "*"}`), bowling: bowl.slice(-3).map((l) => `${l!.wickets}/${l!.runsConceded}`) };
+/** The latest innings and spells of the season's recorded club matches, oldest first. */
+export function recentClubDays(completions: readonly TieredSeasonCompletion[], playerId: string): RecentDays {
+  return recentDays(completions.filter(tierFixturePlayed).sort((a, b) => (a.matchDayDate < b.matchDayDate ? -1 : a.matchDayDate > b.matchDayDate ? 1 : 0)).map((c) => c.scorecard), playerId);
 }
 
-export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null): ClubPlayerView[] {
-  const h = contextHelpers(ctx);
-  const date = h.season.careerState.startDate;
+/** A player's club matches this season, or the finished seasons before the first of this one; null when there are none. */
+export function clubFigures(ctx: ViewContext): (playerId: string) => ClubFigures | null {
   const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
   const thisSeason = new Map(tierSeasonPlayers(completions.filter(tierFixturePlayed)).map((s) => [s.playerId, s]));
-  const figuresOf = (id: string): PlayerFactsBase["figures"] => {
+  return (id) => {
     const now = thisSeason.get(id);
     if (now && now.matches > 0) return { label: "This season", sums: addSeason(emptyStats(), now) };
     const past = clubCareer(ctx, id);
     return past.matches > 0 ? { label: "Career", sums: past } : null;
   };
+}
+
+export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: string | null, fresh: readonly (Freshness & { playerId: string })[] | null = null): ClubPlayerView[] {
+  const h = contextHelpers(ctx);
+  const freshness = new Map((fresh ?? []).map(({ playerId, tiredPercent, level, label, text }) => [playerId, { tiredPercent, level, label, text }]));
+  const date = h.season.careerState.startDate;
+  const completions = (ctx.progress?.tierCompletions ?? []).flat() as readonly TieredSeasonCompletion[];
+  const played = completions.filter(tierFixturePlayed);
+  const figuresOf = clubFigures(ctx);
   const factsOf = (p: Player): PlayerFactsView | null => {
     if (!h.ownSquad.has(p.playerId)) return null;
     const skills = p.skills.T20!, known = exactScoutedPlayer(p).ratings;
     return {
       ...pickSkills(skills), role: p.role, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle, rotation: skills.rotation, timing: skills.timing,
-      variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId), ...recentClubScores(completions, p.playerId),
+      variation: skills.variation, stamina: skills.stamina, bat: known.batting[0], bowl: known.bowling[0], fielding: known.fielding[0], keeping: known.keeping[0], figures: figuresOf(p.playerId),
+      days: recentClubDays(completions, p.playerId), lately: ballsLately(played, p.playerId, nextDate),
+      ...(freshness.has(p.playerId) ? { freshness: freshness.get(p.playerId)! } : {}),
     };
   };
   const positions = tieredSavePositions(ctx.opening);
@@ -508,6 +527,7 @@ export function scoutingView(ctx: ViewContext): ScoutingView | null {
   const config = opening.scouting.config;
   const date = h.season.careerState.startDate;
   const text = (p: Player) => ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p));
+  const figuresOf = clubFigures(ctx);
   // Stage 7D: targeted scouting (world state V13). The page gets names and ranges only, never a true value (item 59).
   let targeting: ScoutingView["targeting"] = null;
   if ("targets" in club && "targets" in config) {
@@ -517,7 +537,7 @@ export function scoutingView(ctx: ViewContext): ScoutingView | null {
     const cashK = opening.economy.cash.balances.find((b) => b.teamId === club.teamId)!.balanceK;
     const canPick = !ctx.progress && slotsLeft > 0 && cashK >= config.targetFeeK;
     const rounds = h.season.tiers[0].schedule.rounds.length;
-    const shown = (p: Player) => ({ playerId: p.playerId, name: p.name, ratings: text(p) });
+    const shown = (p: Player) => ({ playerId: p.playerId, name: p.name, role: ROLE_LABEL[p.role] ?? p.role, ratings: text(p) });
     const taken = new Set(picked.map((t) => t[0]));
     const fas = opening.economy.freeAgents.map((f) => f.player);
     const pickable = (ps: readonly Player[]) => ps.filter((p) => !taken.has(p.playerId)).map(shown);
@@ -546,7 +566,7 @@ export function scoutingView(ctx: ViewContext): ScoutingView | null {
     })),
     freeAgents: opening.economy.freeAgents.map((fa) => ({
       playerId: fa.playerId, name: fa.player.name, role: ROLE_LABEL[fa.player.role] ?? fa.player.role, age: ageOn(fa.player.birthDate, date),
-      seen: h.seen.get(fa.playerId) ?? 0, ratings: text(fa.player),
+      seen: h.seen.get(fa.playerId) ?? 0, ratings: text(fa.player), figures: figuresOf(fa.playerId),
     })),
   };
 }

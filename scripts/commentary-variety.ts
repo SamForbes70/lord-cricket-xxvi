@@ -2,6 +2,7 @@
  * How often the commentators repeat themselves (docs/pavilion/step13/COMMENTARY_VARIETY.md, which holds the pass marks):
  *   npx tsc -b && npx tsx scripts/commentary-variety.ts              every format, about a minute
  *   npx tsx scripts/commentary-variety.ts sections                   the same, then what each section uses and holds
+ *   npx tsx scripts/commentary-variety.ts long                       thirty T20 matches in a row and nothing else, to see when repeats start
  * One player with the voices on plays the matches in a row and hears all of it. A line counts as heard before when the same
  * line as written was used in an earlier match, whatever names and figures it had in it then: the joke is the same.
  */
@@ -11,7 +12,7 @@ import { contextFor, feedFor, playMatch } from "../tests/helpers/lively-matches.
 
 const { COLOUR_POOL, SPOKEN_POOL, projectLivelyCommentary } = colour;
 const CHAT = /^(?:tale|joke|wise|slip|banter|horrie|saga|box|yarn)\b/;
-const RUNS: [Format, number][] = [["T20", 12], ["ODI", 4], ["RED_BALL", 2]];
+const RUNS: [Format, number][] = process.argv[2] === "long" ? [["T20", 30]] : [["T20", 12], ["ODI", 4], ["RED_BALL", 2]];
 
 const lineOf = new Map<string, string>();
 for (const [kind, lines] of Object.entries(COLOUR_POOL)) lines.forEach((line, at) => lineOf.set(`${kind}.${at}`, line));

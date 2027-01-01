@@ -276,7 +276,10 @@ it("accounts for all exported schema definitions", () => {
   // World state V27 (ADR 054): 19 more (completion, progress, season state, record and tier block V4, archives V5 and V6, the
   // world state, its match-day save, stored opening V17 and export V28).
   // The third star pack's reference, for world state V27 only (owner request 20): 1 more.
-  expect(tieredNames).toHaveLength(331);
+  // Name layer V3 with the Brighton club, for world state V27 only (owner request 22): 5 more (club, player, layer, its reference
+  // and the reference a V27 save may hold).
+  // World state V28, internationals between real nations (owner decision 274): 21 more, listed in contracts.test.ts.
+  expect(tieredNames).toHaveLength(357);
   expect(tieredNames.filter((name) => names.includes(name))).toEqual([]);
   // ADR 053: the 14 schemas of LC_T20_MATCH_V6 sit on their own entry, @lcxxvi/contracts/t20-review, off every page until a match uses them.
   expect(Object.entries(t20ReviewContracts).filter(([name, value]) => name.endsWith("Schema") && value instanceof z.ZodType)).toHaveLength(14);

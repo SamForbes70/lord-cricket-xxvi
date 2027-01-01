@@ -1,3 +1,4 @@
+import { PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
 import { SupportNotes } from "../about/support.js";
 import { TeamCrest } from "../world/TeamCrest.js";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
@@ -48,9 +49,13 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
     openReplay,
     replayViewerSection,
   } = props;
+  const known = new Map(service.getWorld().players.map((p) => [p.playerId, p]));
+  /** The score beside a name; a player who has left the game has a record here and no score. */
+  const scored = (playerId: string | null) => <PlayerScore player={known.get(playerId ?? "")} />;
   return (
         <section aria-labelledby="statistics-heading">
           <h2 id="statistics-heading">Statistics</h2>
+          <ScoreHelp />
           {replayViewerSection}
           {persistentWorld && (
             <div
@@ -145,7 +150,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                   <ol>
                     {persistentWorld.careerProjection.leaders.runs.map((entry) => (
                       <li key={entry.playerId}>
-                        <span>{service.playerName(entry.playerId)}</span>
+                        <span className="score-name">{scored(entry.playerId)}{service.playerName(entry.playerId)}</span>
                         <strong>{entry.value}</strong>
                       </li>
                     ))}
@@ -156,7 +161,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                   <ol>
                     {persistentWorld.careerProjection.leaders.wickets.map((entry) => (
                       <li key={entry.playerId}>
-                        <span>{service.playerName(entry.playerId)}</span>
+                        <span className="score-name">{scored(entry.playerId)}{service.playerName(entry.playerId)}</span>
                         <strong>{entry.value}</strong>
                       </li>
                     ))}
@@ -185,6 +190,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                     {persistentWorld.careerProjection.players.map((player) => (
                       <tr key={player.playerId}>
                         <td>
+                          {scored(player.playerId)}{" "}
                           <button
                             type="button"
                             className="player-link"
@@ -276,7 +282,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                       <ol>
                         {leaderSets.runs.map((entry) => (
                           <li key={entry.playerId}>
-                            <span>{service.playerName(entry.playerId)}</span>
+                            <span className="score-name">{scored(entry.playerId)}{service.playerName(entry.playerId)}</span>
                             <strong>{entry.value}</strong>
                           </li>
                         ))}
@@ -287,7 +293,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                       <ol>
                         {leaderSets.wickets.map((entry) => (
                           <li key={entry.playerId}>
-                            <span>{service.playerName(entry.playerId)}</span>
+                            <span className="score-name">{scored(entry.playerId)}{service.playerName(entry.playerId)}</span>
                             <strong>{entry.value}</strong>
                           </li>
                         ))}
@@ -315,6 +321,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                         {playerRows.map((player) => (
                           <tr key={player.playerId}>
                             <td>
+                              {scored(player.playerId)}{" "}
                               <button
                                 type="button"
                                 className="player-link"
@@ -587,6 +594,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                                     {entry.qualified && entry.tied ? <small> (T)</small> : null}
                                   </td>
                                   <td>
+                                    {scored(entry.playerId)}{" "}
                                     <button
                                       type="button"
                                       className="player-link"
@@ -661,6 +669,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                       return (
                         <tr key={rec.playerId}>
                           <td>
+                            {scored(rec.playerId)}{" "}
                             <button
                               type="button"
                               className="player-link"
@@ -778,6 +787,7 @@ export function StatisticsScreen(props: StatisticsScreenProps) {
                       {award.status === "AWARDED" && award.winnerPlayerId ? (
                         <>
                           <p className="season-award-winner">
+                            {scored(award.winnerPlayerId)}{" "}
                             <button
                               type="button"
                               className="player-link"

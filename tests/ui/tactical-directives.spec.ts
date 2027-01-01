@@ -232,6 +232,7 @@ test("one-day standing orders: batting only, applied, explained, kept and export
     .toContainText(/Tempo: Aggression 1 \(would have been 2\): .*overs 1 to 10/, { timeout: 30_000 });
   await panel.screenshot({ path: test.info().outputPath("one-day-standing-orders.png") });
 
+  await untilExplained(page, () => bowl(page, 1));
   await openMatchTab(page, "Commentary");
   await page.getByTestId("why-button").first().click();
   const dialog = page.getByRole("dialog", { name: "Why did that happen?" });

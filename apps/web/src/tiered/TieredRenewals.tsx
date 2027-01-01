@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
+import { scoreOfLine } from "../world/player-score.js";
 import type { TieredRenewalDecision } from "@lcxxvi/contracts/tiered";
 import type { TieredWorkerDone } from "./tiered-career.worker.js";
 import type { RenewalPlayerView, RenewalsView } from "./tiered-runtime.js";
@@ -86,6 +88,7 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
             Squad under contract: {squad} of {view.squadMax}.
           </p>
           {problem && <p role="alert" className="career-error" data-testid="tiered-renewals-problem">{problem}</p>}
+          <ScoreHelp />
           <div className="table-wrap">
             <table className="data-table" data-testid="tiered-renewals-table">
               <caption>Expiring contracts, {view.clubName}</caption>
@@ -100,8 +103,8 @@ export default function TieredRenewals({ run, openAuction }: { run: Send; openAu
               <tbody>
                 {view.players.map((p) => (
                   <tr key={p.playerId} data-testid="tiered-renewals-row">
-                    <th scope="row">{p.name}</th><td>{p.role}</td><td className="num">{p.age}</td><td>{p.ratings}</td>
-                    <td>{p.matches} matches, {p.runs} runs, {p.wickets} wickets</td>
+                    <th scope="row"><span className="score-name"><ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />{p.name}</span></th><td>{p.role}</td><td className="num">{p.age}</td><td>{p.ratings}</td>
+                    <td>{p.matches} matches, {p.runs} runs, {p.wickets} wickets{p.figures && <><br /><PlayerRates sums={p.figures.sums} /></>}</td>
                     <td className="num">{money(p.currentWageK)}</td><td className="num">{money(p.askingWageK)}</td>
                     <td className="num">{p.preferredTerm} season{p.preferredTerm === 1 ? "" : "s"}</td><td>{p.suggestedKeep ? "Keep" : "Let go"}</td>
                     {morale && <><td data-testid="tiered-renewals-morale">{p.morale ? `${p.morale.value}, ${p.morale.band}. ${p.morale.reason}` : ""}</td>

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { dayNumber } from "../career/clubhouse-gossip.js";
+import { ClubhouseGossip } from "../career/ClubhouseGossip.js";
 import type { TieredDayReportView } from "./tiered-day-report.js";
 
 /**
@@ -41,6 +43,7 @@ export function DayReport({ report: r, art }: { report: TieredDayReportView; art
       {facts.length > 0 && <dl className="match-report-facts">
         {facts.map(([key, label, text]) => <div key={key} data-testid={`tiered-day-${key}`} style={key === "elsewhere" ? { gridColumn: "1 / -1" } : undefined}><dt>{label}</dt><dd>{text}</dd></div>)}
       </dl>}
+      <ClubhouseGossip turn={dayNumber(r.date)} />
     </section>
   );
 }

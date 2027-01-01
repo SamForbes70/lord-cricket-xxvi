@@ -3,6 +3,7 @@ import { ScenesSelect } from "../scenes/scene-setting.js";
 import { GraphicsQualitySelect } from "../stadium/quality.js";
 import { formatGameDate } from "./format.js";
 import { readCommentaryStyle, writeCommentaryStyle, type CommentaryStyle } from "../match/commentary-style.js";
+import { adultHumour, setAdultHumour, watchAdultHumour } from "../adult-humour.js";
 import { setVoicesWanted, voicesWanted, watchVoices } from "../match/voices-setting.js";
 import { readMomentsPreference, writeMomentsPreference, type MomentsPreference } from "../match/match-moments.js";
 import { EngineNote, SupportNotes } from "../about/support.js";
@@ -194,8 +195,8 @@ const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", S
 function exportName(from: CareerApplicationService): string {
   const world = from.getPersistentState();
   return world
-    ? `lord-penwright-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
-    : `lord-penwright-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
+    ? `lord-penwright-kc-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
+    : `lord-penwright-kc-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
 }
 
 /** The managed club of a listed career. Its row holds no names, so a club renamed in the career is given by the game's own name. */
@@ -363,6 +364,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
   });
   const [commentaryStyle, setCommentaryStyle] = useState(readCommentaryStyle);
   const voices = useSyncExternalStore(watchVoices, voicesWanted);
+  const adult = useSyncExternalStore(watchAdultHumour, adultHumour);
   useEffect(() => writeCommentaryStyle(commentaryStyle), [commentaryStyle]);
   const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => loadStoredAudioPreferences());
   const state = service.getState();
@@ -1286,6 +1288,10 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
           <option value="on">Dot and Barney speak</option>
           <option value="off">Read only</option>
         </select>
+      </label>
+      <label className="check-label">
+        <input type="checkbox" checked={adult} onChange={(event) => setAdultHumour(event.currentTarget.checked)} />{" "}
+        Adult humour
       </label>
       <label>
         Spoken narration

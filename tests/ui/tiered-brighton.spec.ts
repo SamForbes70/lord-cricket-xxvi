@@ -22,7 +22,7 @@ for (const [width, height] of [[1366, 768], [390, 844]] as const) {
     await button.click();
     await expect(page.getByTestId("tiered-status")).toContainText("Season 1 (2027), tier 3.", { timeout: 240_000 });
     await expect(page.locator("body")).toContainText("Brighton Dads and Lads");
-    for (const [id, name] of [["p465", "Julian Penwright"], ["p464", "Harry Penwright"]] as const) await expect(page.getByTestId(`tiered-squad-${id}`).getByRole("button", { name })).toBeVisible();
+    for (const [id, name] of [["p465", "Julian Penwright"], ["p464", "Harry Penwright"]] as const) await expect(page.getByTestId(`tiered-squad-${id}`).getByRole("button", { name, exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Squad", exact: true }).first().click();
     // The club's red, its royal blue and the pink of the cap, in the banner over the squad, whose drawings load a moment later.
     const kit = clubKit("team-24", "Brighton Dads and Lads", undefined), banner = page.locator(".club-banner").first();

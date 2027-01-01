@@ -179,7 +179,7 @@ describe("the auction room, read from its page", () => {
   const club = (n: number, isUser = false) => ({ teamId: `team-${n}`, name: `Club ${n}`, isUser, cashK: n * 100, size: 14, needs: "" });
   const room = (more: Partial<AuctionRoomView> = {}): AuctionRoomView => ({
     seasonNumber: 2, lotNumber: 3, lotCount: 9, complete: false, yourCashK: 900, clubs: [club(1, true), club(2), club(3)], results: [], summary: { sold: 0, unsold: 0, feesK: 0, topFee: "None", yours: [] }, decisions: 0,
-    lot: { playerId: "p1", name: "Kit Vale", roleText: "Bowler", age: 24, lastClub: "Club 3", askingWageK: 40, scouted: "", currentK: 120, leader: "Club 2", leaderIsUser: false, nextK: 130, yourEstimate: 50, needed: false }, ...more,
+    lot: { playerId: "p1", name: "Kit Vale", roleText: "Bowler", age: 24, lastClub: "Club 3", askingWageK: 40, scouted: "", figures: null, currentK: 120, leader: "Club 2", leaderIsUser: false, nextK: 130, yourEstimate: 50, needed: false }, ...more,
   });
   const settled = (outcome: string) => [{ lotNumber: 3, name: "Kit Vale", outcome, yours: false }];
   it("tells a first look, a new bid, a new lot and the end apart", () => {

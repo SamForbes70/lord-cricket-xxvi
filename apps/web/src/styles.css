@@ -179,16 +179,6 @@ label {
   gap: 10px 16px;
   margin: 15px 0;
 }
-.player-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.player-choice input {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-}
 .roles {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1118,5 +1108,5 @@ code {
 .close-finish .action-row { margin-top: .65em; }
 
 /* Player Editor stage E2a: the pencil beside a player in the exhibition set-up. */
-.player-choice .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }
-.player-choice .pe-pencil:hover { background: var(--accent-soft); }
+.pick-name .pe-pencil { margin-left: auto; padding: 4px; line-height: 0; color: var(--accent-strong); border-radius: var(--radius-sm); }
+.pick-name .pe-pencil:hover { background: var(--accent-soft); }

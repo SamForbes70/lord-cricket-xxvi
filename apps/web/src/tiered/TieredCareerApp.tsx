@@ -1,6 +1,8 @@
 import { GAME_NAME } from "../game-name.js";
 import { NationEmblem, NationRanking } from "./NationRanking.js";
 import { Ratings } from "./Ratings.js";
+import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
+import { scoreOfLine } from "../world/player-score.js";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { TieredClubChoice, TieredOrderView, TieredProgress, TieredView, TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredWorkerDone, TieredWorkerRequest, TieredWorkerResponse } from "./tiered-career.worker.js";
@@ -28,9 +30,9 @@ import { formatGameDate as day } from "../career/format.js";
  */
 type Pending = { resolve: (r: TieredWorkerDone) => void };
 type Command = TieredWorkerRequest extends infer R ? (R extends TieredWorkerRequest ? Omit<R, "id"> : never) : never;
-type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY";
+type Screen = "HOME" | "TABLES" | "RESULTS" | "INTERNATIONALS" | "SQUAD" | "CONTRACTS" | "SCOUTING" | "HISTORY" | "HALL";
 const SCREENS: [Screen, string][] = [
-  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"],
+  ["HOME", "Home"], ["TABLES", "Tables"], ["RESULTS", "Results"], ["INTERNATIONALS", "Internationals"], ["SQUAD", "Squad"], ["CONTRACTS", "Contracts"], ["SCOUTING", "Scouting"], ["HISTORY", "History"], ["HALL", "Hall of Fame"],
 ];
 const SCREEN_LABEL = Object.fromEntries(SCREENS) as Record<Screen, string>;
 const NOT_KEPT = "Ball-by-ball not kept for this match";
@@ -59,6 +61,8 @@ const PressSeason = lazy(() => press().then((m) => ({ default: m.PressSeason }))
 const PressOffer = lazy(() => press().then((m) => ({ default: m.PressOffer })));
 const WeatherOffer = lazy(() => press().then((m) => ({ default: m.WeatherOffer })));
 const OrderOffer = lazy(() => press().then((m) => ({ default: m.OrderOffer })));
+/** The Hall of Fame (item 294, phase 2), its own chunk. */
+const Hall = lazy(() => import("./TieredHall.js"));
 /** The report of the day (playability brief, task 5), its own chunk. */
 const DayReport = lazy(() => import("./TieredDayReport.js").then((m) => ({ default: m.DayReport })));
 /** Items 230 to 234: the batting order, keeper and captain, their own chunk. */
@@ -83,6 +87,9 @@ function Duty({ duty }: { duty: DutyView | null }) {
     ? <span className="badge" data-testid="international-duty" style={{ padding: "0.15em 0.6em", whiteSpace: "normal" }}>On international duty ({duty.nation}), back for round {duty.returnRound}</span>
     : <>Available</>;
 }
+
+/** Owner item 406: the score beside a name, worked out from the ratings line the page shows, so never more than the club knows. */
+const Scored = ({ role, line, children }: { role: string; line: string | null | undefined; children: ReactNode }) => <span className="score-name"><ScoreBadge size="small" score={scoreOfLine(role, line)} /><span>{children}</span></span>;
 
 const YourClub = () => <> <span className="badge" style={{ padding: "0.1em 0.5em", fontSize: "var(--type-xs)" }}>Your club</span></>;
 
@@ -439,7 +446,7 @@ export function TieredCareerApp() {
       });
       if (taken) return void await settle(view);
       await launchTieredMatch(r.launch, [port2, r.port!], r.scouted, r.displayNames, r.orders,
-        Object.fromEntries((view?.players ?? []).flatMap((p) => (p.facts ? [[p.playerId, { batting: p.facts.batting, bowling: p.facts.bowling }]] : []))));
+        Object.fromEntries((view?.players ?? []).flatMap((p) => (p.facts ? [[p.playerId, { batting: p.facts.days.batting.slice(-3).map((d) => d.text), bowling: p.facts.days.bowling.slice(-3).map((d) => d.text) }]] : []))));
       window.location.hash = "#exhibition";
     } catch (error) {
       setProblem(describeTieredProblem(errorText(error), "PREPARE"));
@@ -637,7 +644,7 @@ export function TieredCareerApp() {
               toggle={(id) => pickXi(xi.includes(id) ? xi.filter((x) => x !== id) : [...xi, id])} 
               // The computer's pick is already in its batting order, so nothing is asked for it.
               suggest={async (ids) => (!um?.order && um?.suggested.every((id) => ids.includes(id)) ? um.suggested : (await suggest(ids, true))?.eleven.playerIds ?? null)}
-              name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
+              pitch={v.pitch} modelId={v.modelId} name={(p) => playerLink(p.playerId, p.name, "home")} duty={(d) => <Duty duty={d} />} />
           </Suspense>
           {um && (
             <>
@@ -772,6 +779,7 @@ export function TieredCareerApp() {
             : (
               <>
                 <p>{v.words[3]}</p>
+                <ScoreHelp scouted />
                 {i.squads.map((sq) => {
                   const key = `${sq.windowIndex}-${sq.nation}`;
                   return (
@@ -783,7 +791,7 @@ export function TieredCareerApp() {
                     <ul>
                       {sq.players.map((p) => (
                         <li key={p.playerId}>
-                          {p.homeBased ? p.name : playerLink(p.playerId, p.name, `squad-${sq.windowIndex}`)} ({p.club}){p.junior ? ", junior place" : ""}{p.cover ? `, ${p.cover.toLowerCase()}` : ""}{p.isUserClub && <YourClub />}
+                          <ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />{" "}{p.homeBased ? p.name : playerLink(p.playerId, p.name, `squad-${sq.windowIndex}`)} ({p.club}){p.junior ? ", junior place" : ""}{p.cover ? `, ${p.cover.toLowerCase()}` : ""}{p.isUserClub && <YourClub />}
                         </li>
                       ))}
                     </ul>
@@ -826,14 +834,16 @@ export function TieredCareerApp() {
       <>
         {h2("Squad")}
         <ClubBanner {...clubOf(v, v.clubName)} />
+        <ScoreHelp />
         <div className="table-wrap">
           <table className="data-table" data-testid="tiered-squad-table">
             <caption>{v.clubName} squad, {v.players.length} players. Availability is for today and the next fixture.</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th><th scope="col">Usually bats</th><th scope="col">Bowling</th></tr></thead>
+            <thead><tr><th scope="col">Player</th><th scope="col">Averages and rates</th><th scope="col">Role</th><th scope="col">Nationality</th><th scope="col" className="num">Age</th><th scope="col">Ratings</th><th scope="col">Availability</th><th scope="col">Usually bats</th><th scope="col">Bowling</th></tr></thead>
             <tbody>
               {v.players.map((p) => (
                 <tr key={p.playerId}>
-                  <th scope="row">{playerLink(p.playerId, p.name, "squad")}</th><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td><td>{p.position === null ? "Not set" : `At ${p.position}`}</td><td>{p.bowling}</td>
+                  <th scope="row"><Scored role={p.role} line={p.ratings}>{playerLink(p.playerId, p.name, "squad")}</Scored></th>
+                  <td><PlayerRates sums={p.facts?.figures?.sums} label={p.facts?.figures?.label ?? "Club"} bowler={p.role === "Bowler"} /></td><td>{p.role}</td><td>{p.nation}</td><td className="num">{p.age}</td><td><Ratings text={p.ratings} /></td><td><Duty duty={p.away} /></td><td>{p.position === null ? "Not set" : `At ${p.position}`}</td><td>{p.bowling}</td>
                 </tr>
               ))}
             </tbody>
@@ -864,7 +874,7 @@ export function TieredCareerApp() {
           </section>
         )}
         {v.morale && <Suspense fallback={<p role="status">Loading morale...</p>}>
-          <SquadMorale morale={v.morale} names={new Map(v.players.map((p) => [p.playerId, p.name]))} run={run} busy={busy} link={(id, name) => playerLink(id, name, "squad-morale")} />
+          <SquadMorale morale={v.morale} names={new Map(v.players.map((p) => [p.playerId, p.name]))} run={run} busy={busy} link={(id, name) => { const p = v.players.find((x) => x.playerId === id); return <Scored role={p?.role ?? ""} line={p?.ratings}>{playerLink(id, name, "squad-morale")}</Scored>; }} />
         </Suspense>}
         {v.press && <Suspense fallback={null}><PressSeason press={v.press} /></Suspense>}
       </>
@@ -923,11 +933,15 @@ export function TieredCareerApp() {
           <div className="table-wrap">
             <table className="data-table" data-testid="tiered-contracts">
               <caption>{v.clubName} contracts, {v.contracts.length} players</caption>
-              <thead><tr><th scope="col">Player</th><th scope="col" className="num">Wage a season</th><th scope="col" className="num">Ends after season</th></tr></thead>
+              <thead><tr><th scope="col">Player</th><th scope="col" className="num">Wage a season</th><th scope="col" className="num">Ends after season</th><th scope="col">Averages and rates</th></tr></thead>
               <tbody>
-                {v.contracts.map((c) => (
-                  <tr key={c.playerId}><th scope="row">{playerLink(c.playerId, c.name, "contracts")}</th><Num>{money(c.wageK)}</Num><Num>{c.expiresAfterSeason}</Num></tr>
-                ))}
+                {v.contracts.map((c) => {
+                  const p = v.players.find((x) => x.playerId === c.playerId);
+                  return (
+                    <tr key={c.playerId}><th scope="row"><Scored role={p?.role ?? ""} line={p?.ratings}>{playerLink(c.playerId, c.name, "contracts")}</Scored></th><Num>{money(c.wageK)}</Num><Num>{c.expiresAfterSeason}</Num>
+                      <td><PlayerRates sums={p?.facts?.figures?.sums} label={p?.facts?.figures?.label ?? "Club"} /></td></tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -971,12 +985,13 @@ export function TieredCareerApp() {
                 </select></label>
                 <p>Paid from club cash at the next rollover, if the cash covers it.</p>
               </section>
+              <ScoreHelp scouted />
               {targets(v, s.targeting)}
               <div className="table-wrap">
                 <table className="data-table" data-testid="tiered-free-agents">
                   <caption>Free agents, {s.freeAgents.length}, as your scouts see them</caption>
-                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th>{s.freeAgents[0]?.character && <th scope="col">Character</th>}</tr></thead>
-                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row">{f.name}</th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td><Ratings text={f.ratings} /></td>{f.character && <td>{f.character}</td>}</tr>)}</tbody>
+                  <thead><tr><th scope="col">Player</th><th scope="col">Role</th><th scope="col" className="num">Age</th><th scope="col" className="num">Seen</th><th scope="col">Ratings</th>{s.freeAgents[0]?.character && <th scope="col">Character</th>}<th scope="col">Averages and rates</th></tr></thead>
+                  <tbody>{s.freeAgents.map((f) => <tr key={f.playerId}><th scope="row"><Scored role={f.role} line={f.ratings}>{f.name}</Scored></th><td>{f.role}</td><Num>{f.age}</Num><Num>{f.seen}</Num><td><Ratings text={f.ratings} /></td>{f.character && <td>{f.character}</td>}<td><PlayerRates sums={f.figures?.sums} label={f.figures?.label ?? "Club"} /></td></tr>)}</tbody>
                 </table>
               </div>
             </>}
@@ -996,7 +1011,7 @@ export function TieredCareerApp() {
         <h3 id="tiered-targets-title">Targeted scouting</h3>
         <p>{t.note}</p>
         {t.targets.length === 0 ? <p>No targets this season.</p> : (
-          <ul data-testid="tiered-target-list">{t.targets.map((p) => <li key={p.playerId}>{p.name} ({p.club}): {p.ratings}{p.character && `. Character: ${p.character}`}</li>)}</ul>)}
+          <ul data-testid="tiered-target-list">{t.targets.map((p) => <li key={p.playerId}><ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />{" "}{p.name} ({p.club}): {p.ratings}{p.character && `. Character: ${p.character}`}</li>)}</ul>)}
         {g && (
           <fieldset>
             <legend>Pick up to {t.slotsLeft} more ({pick.length} picked)</legend>
@@ -1006,7 +1021,7 @@ export function TieredCareerApp() {
             <ul data-testid="tiered-target-players">{g.players.map((p) => {
               const on = pick.includes(p.playerId);
               return <li key={p.playerId}><label><input type="checkbox" checked={on} disabled={busy || (!on && full)}
-                onChange={() => setPick(on ? pick.filter((x) => x !== p.playerId) : [...pick, p.playerId])} /> {p.name}: {p.ratings}</label></li>;
+                onChange={() => setPick(on ? pick.filter((x) => x !== p.playerId) : [...pick, p.playerId])} /> <ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} /> {p.name}: {p.ratings}</label></li>;
             })}</ul>
             <button type="button" disabled={busy || pick.length === 0} data-testid="tiered-buy-targets"
               onClick={() => void run({ type: "TARGETS", playerIds: pick }).then((r) => r && setPick([]))}>Buy {pick.length} {pick.length === 1 ? "target" : "targets"} for {money(pick.length * t.feeK)}</button>
@@ -1053,8 +1068,9 @@ export function TieredCareerApp() {
       <section aria-labelledby="tiered-player-heading" data-testid="tiered-player">
         <button type="button" onClick={closePlayer}>Back to {SCREEN_LABEL[screen]}</button>
         <h2 id="tiered-player-heading" ref={heading} tabIndex={-1}>Player: {p.name}</h2>
-        {view && <div className="tier-player-hero"><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /></div>}
+        {view && <div className="tier-player-hero"><PlayerPortrait playerId={p.playerId} role={/keeper/i.test(p.role) ? "KEEPER" : /bowler/i.test(p.role) ? "BOWLER" : "BATTER"} kit={NO_COLOURS} club={clubOf(view, p.club)} size={148} /><PlayerShirt {...clubOf(view, p.club)} playerId={p.playerId} height={148} /><ScoreBadge size="large" score={scoreOfLine(p.role, p.ratings)} /></div>}
         <p>{p.role}. {p.batting}{p.position !== null && `, usually bats at ${p.position}`}. {p.bowling}. Age {p.age}.</p>
+        <ScoreHelp scouted />
         <section className="career-panel" aria-labelledby="tiered-player-details">
           <h3 id="tiered-player-details">Details</h3>
           <dl className="player-details" data-testid="tiered-player-details">
@@ -1118,6 +1134,7 @@ export function TieredCareerApp() {
 
   const screens: Record<Screen, (v: TieredView) => ReactNode> = {
     HOME: home, TABLES: tables, RESULTS: results, INTERNATIONALS: internationals, SQUAD: squad, CONTRACTS: contracts, SCOUTING: scouting, HISTORY: historyScreen,
+    HALL: (v) => <>{h2("Hall of Fame")}<Suspense><Hall at={`${v.saveId}:${v.revision}`} run={run} openPlayer={openPlayer} /></Suspense></>,
   };
   return (
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>

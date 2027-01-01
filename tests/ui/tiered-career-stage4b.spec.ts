@@ -190,7 +190,7 @@ test("the three-tier screens show tables, results, internationals, duty, profile
   const squadTable = page.getByTestId("tiered-squad-table");
   expect(await squadTable.locator("tbody tr").count()).toBeGreaterThanOrEqual(14);
   const calledUpRow = squadTable.locator("tbody tr").filter({ hasText: calledUpName });
-  await expect(calledUpRow.locator("td").nth(1)).not.toHaveText("none");
+  await expect(calledUpRow.locator("td").nth(2)).not.toHaveText("none");
   await expect(calledUpRow.getByTestId("international-duty")).toHaveText(/^On international duty \(.+\), back for round 7$/);
 
   // Contracts: the tier wage budget, cash, the top-up limit, the payments and every club's budget; no literal fallback.

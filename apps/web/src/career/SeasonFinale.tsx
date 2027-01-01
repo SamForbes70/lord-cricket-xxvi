@@ -1,5 +1,6 @@
+import { PlayerRates, PlayerScore } from "../world/ScoreBadge.js";
 import { useEffect, useRef, useState } from "react";
-import type { SeasonAwardsSummary, SeasonTeamTableRow } from "@lcxxvi/contracts";
+import type { SeasonAwardsSummary, SeasonTeamTableRow, WorldPack } from "@lcxxvi/contracts";
 import type { SeasonObjective, SeasonObjectiveStatus, SeasonReview, SquadSeasonLine } from "@lcxxvi/projections";
 import "../data-table.css";
 import { NoValue } from "../NoValue.js";
@@ -37,6 +38,8 @@ interface SeasonFinaleProps {
   review: SeasonReview | null;
   teamName: (teamId: string) => string;
   playerName: (playerId: string) => string;
+  /** The player as they are now, for the score beside the name; undefined for one who has left. */
+  player?: (playerId: string) => WorldPack["players"][number] | undefined;
   onDone: () => void;
 }
 
@@ -70,7 +73,7 @@ const highScore = (line: SquadSeasonLine) => (line.highScore ? `${line.highScore
  * your cricketers' seasons and what is known about the next season, one step at a time, before the existing
  * end-of-season action. It only presents what the season already holds and changes nothing in the save or the rollover.
  */
-export function SeasonFinale({ seasonLabel, table, focusTeamId, objective, objectiveStatus, awards, requestAwards, review, teamName, playerName, onDone }: SeasonFinaleProps) {
+export function SeasonFinale({ seasonLabel, table, focusTeamId, objective, objectiveStatus, awards, requestAwards, review, teamName, playerName, player = () => undefined, onDone }: SeasonFinaleProps) {
   const steps: Step[] = [
     "TABLE",
     ...(objective && objectiveStatus?.verdict ? (["BOARD"] as const) : []),
@@ -187,6 +190,7 @@ export function SeasonFinale({ seasonLabel, table, focusTeamId, objective, objec
                   <div key={award.category}>
                     <dt>{award.label}</dt>
                     <dd>
+                      <PlayerScore player={player(award.winnerPlayerId!)} />{" "}
                       <strong>{playerName(award.winnerPlayerId!)}</strong>
                       {award.winnerTeamId ? ` (${teamName(award.winnerTeamId)})` : ""}
                       {award.headlineStat ? `: ${plainDisplayText(award.headlineStat)}` : ""}
@@ -236,18 +240,20 @@ export function SeasonFinale({ seasonLabel, table, focusTeamId, objective, objec
                   <th scope="col">Player</th><th scope="col" className="num"><abbr title="Matches">M</abbr></th><th scope="col" className="num">Runs</th>
                   <th scope="col" className="num"><abbr title="Highest score">HS</abbr></th><th scope="col" className="num"><abbr title="Wickets">Wkts</abbr></th>
                   <th scope="col" className="num"><abbr title="Economy: runs an over">Econ</abbr></th><th scope="col" className="num">Best</th>
+                  <th scope="col">Averages and rates</th>
                 </tr>
               </thead>
               <tbody>
                 {review.squad.map((line) => (
                   <tr key={line.playerId}>
-                    <th scope="row">{playerName(line.playerId)}</th>
+                    <th scope="row"><span className="score-name"><PlayerScore player={player(line.playerId)} />{playerName(line.playerId)}</span></th>
                     <td className="num">{line.matches}</td>
                     <td className="num">{line.innings > 0 ? line.runs : NONE}</td>
                     <td className="num">{highScore(line)}</td>
                     <td className="num">{line.legalBalls > 0 ? line.wickets : NONE}</td>
                     <td className="num">{line.legalBalls > 0 ? <span title={`${overs(line.legalBalls)} overs`}>{economy(line.runsConceded, line.legalBalls)}</span> : NONE}</td>
                     <td className="num">{line.bestBowling && line.legalBalls > 0 ? `${line.bestBowling.wickets}/${line.bestBowling.runs}` : NONE}</td>
+                    <td><PlayerRates sums={{ ...line, dismissals: line.innings - line.notOuts }} /></td>
                   </tr>
                 ))}
               </tbody>

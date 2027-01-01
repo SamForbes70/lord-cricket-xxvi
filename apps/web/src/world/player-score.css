@@ -1,0 +1,47 @@
+/* Owner item 406: the score badge, the rates line and the form marks. Tokens only; every band also has a word or a shape. */
+.score-badge { --band: var(--fl-muted); display: inline-grid; justify-items: center; align-content: center; position: relative; overflow: hidden; flex: none; min-width: 3.1rem; padding: 4px 6px 7px; border: 1px solid var(--band); border-radius: var(--radius-sm); background: #0d1c2e; color: var(--text-default); line-height: 1; vertical-align: middle; }
+.score-badge b { font: 700 1.5rem/1 var(--fl-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score-badge [data-text]::before { content: attr(data-text); }
+.score-badge small, .career-shell td .score-badge small { display: block; margin-top: 2px; font: 600 0.68rem/1.1 var(--fl-display); color: var(--fl-muted); white-space: nowrap; }
+.score-badge i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--band); }
+.score-badge[data-kind="range"] { border-style: dashed; }
+.score-badge[data-kind="range"] b { font-size: 1.15rem; }
+.score-badge[data-size="small"] { min-width: 2.4rem; padding: 2px 5px 5px; }
+.score-badge[data-size="small"] b { font-size: 1.05rem; }
+.score-badge[data-size="small"][data-kind="range"] { min-width: 6.2rem; }
+.score-badge[data-size="small"] small { font-size: 0.62rem; margin-top: 1px; }
+.score-badge[data-size="small"][data-kind="range"] small, .career-shell td .score-badge[data-size="small"][data-kind="range"] small { font-size: 0.75rem; }
+.score-badge[data-size="large"] { min-width: 5rem; padding: 10px 12px 12px; }
+.score-badge[data-size="large"] b { font-size: 2.6rem; }
+.score-badge[data-size="large"][data-kind="range"] b { font-size: 1.9rem; }
+.score-badge[data-size="large"] small { font-size: 0.85rem; }
+.score-badge[data-size="large"] i { height: 5px; }
+[data-band="gun"] { --band: #d4af63; }
+[data-band="very-good"] { --band: #37b97b; }
+[data-band="good"] { --band: #7fb6d9; }
+[data-band="handy"] { --band: #aeb8c2; }
+[data-band="raw"] { --band: #f0a43a; }
+.score-badge[data-band="gun"] { background: #33290f; color: #ffe39a; }
+.score-badge[data-band="gun"] small { color: #ffe39a; }
+.score-help { margin: var(--space-2) 0; }
+.score-help summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent); }
+.score-help p { max-width: 70ch; }
+.score-bands { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.score-bands li { padding-left: var(--space-2); border-left: 4px solid var(--band); }
+.player-rates { display: inline-flex; flex-wrap: wrap; gap: 2px var(--space-3); font-size: var(--type-sm); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.player-rates > span { white-space: nowrap; }
+td .player-rates { display: grid; }
+.selection-options > div { min-width: 0; }
+.selection-numbers { max-width: 100%; }
+.selection-options :is(.player-rates, .pick-now) > span { white-space: normal; }
+button + .score-badge { margin-left: var(--space-2); }
+p.score-name { display: flex; flex-wrap: wrap; }
+@media (max-width: 600px) { td .player-rates { min-width: 9.5rem; } td .player-rates > span { white-space: normal; } }
+.player-rates em { font-style: normal; font-weight: 600; color: var(--fl-muted); }
+.player-rates small, .career-shell td .player-rates small { display: inline; color: var(--fl-muted); }
+.form-marks { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; white-space: nowrap; }
+.form-marks i { font-style: normal; font-size: 0.75em; margin-right: 2px; color: var(--fl-muted); }
+.form-marks i[data-mark="1"] { color: #37b97b; }
+.form-marks i[data-mark="-1"] { color: #f0a43a; }
+.score-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+.order-facts { display: block; font-size: var(--type-sm); }

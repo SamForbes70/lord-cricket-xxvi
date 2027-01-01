@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { MatchReport } from "@lcxxvi/projections";
 import { MatchUp } from "../world/ClubArt.js";
+import { ClubhouseGossip } from "./ClubhouseGossip.js";
 
 export const matchReportSeenKey = (save: string, season: string, fixture: string) =>
   JSON.stringify(["lcxxvi-match-report-seen", save, season, fixture]);
@@ -23,6 +24,7 @@ export function writeReportSeen(key: string): void {
 
 interface MatchReportPanelProps {
   report: MatchReport;
+  seasonNumber: number;
   open: boolean;
   onClose: () => void;
   onOpen: () => void;
@@ -37,7 +39,7 @@ interface MatchReportPanelProps {
  * The match report shown on Home after a managed fixture (E1). Open, it is the first thing on the page;
  * closed, it is a one-line result with a way back to the report.
  */
-export function MatchReportPanel({ report, open, onClose, onOpen, teamName, teamColours, playerName, children }: MatchReportPanelProps) {
+export function MatchReportPanel({ report, seasonNumber, open, onClose, onOpen, teamName, teamColours, playerName, children }: MatchReportPanelProps) {
   const eyebrow = `LAST TIME OUT · ROUND ${report.roundNumber}`;
   if (!open) {
     return (
@@ -120,6 +122,7 @@ export function MatchReportPanel({ report, open, onClose, onOpen, teamName, team
           </div>
         )}
       </dl>
+      <ClubhouseGossip turn={seasonNumber * 14 + report.roundNumber} />
       {children}
       <button type="button" className="primary" data-testid="match-report-close" onClick={onClose}>
         Back to the clubhouse

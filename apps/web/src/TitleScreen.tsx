@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StillGround } from "./stadium/StillGround.js";
 import { TeamCrest } from "./world/TeamCrest.js";
+import { adultNoticeRead, markAdultNoticeRead } from "./adult-humour.js";
 import { markSoundQuestionAnswered, playUiClick, setSoundOn, soundOn, soundQuestionAnswered } from "./ui-sound.js";
 import { careerWorld } from "./career/world-state.js";
 import { readContinueTarget, type ContinueTarget } from "./title-continue.js";
@@ -38,6 +39,13 @@ const MODES: { href: string; title: string; text: string; icon: string }[] = [
   { href: "#world-editor", title: "World editor", text: "Change the clubs, their colours, grounds and pitches.", icon: "M12 3 A9 9 0 1 0 12.01 3 Z M3 12 H21 M12 3 A14 14 0 0 1 12 21 A14 14 0 0 1 12 3" },
 ];
 
+const ADULT_NOTICE = (
+  <div className="title-adult-notice">
+    <h2 id="adult-notice-heading">Adults only, 18+</h2>
+    <p>Swearing and pub humour. Turn it off in Settings.</p>
+  </div>
+);
+
 /**
  * The title screen (owner order of 20 November 2026, step 2): the game's front door, in the night-match style the
  * owner set as the bar for menus. Quick match starts a T20 with the suggested XIs in one click; the guided first
@@ -51,6 +59,7 @@ export function TitleScreen() {
   const teams = careerWorld.teams;
   const [sound, setSound] = useState(() => soundOn());
   const [asked, setAsked] = useState(() => soundQuestionAnswered());
+  const [warned, setWarned] = useState(adultNoticeRead);
   const [resume, setResume] = useState<ContinueTarget | null>(null);
   // What "Leave and go to title" did, said once (break-glass.ts); nothing is stored.
   const [leaveNotice] = useState(() => takeLeaveNotice());
@@ -68,18 +77,23 @@ export function TitleScreen() {
   // CP12: once the first-run question is answered it leaves the page, so focus moves on to the first action instead
   // of falling back to the top of the document.
   useEffect(() => {
-    if (asked && answeredByQuestion.current) {
+    if (asked && warned && answeredByQuestion.current) {
       answeredByQuestion.current = false;
       firstAction.current?.focus();
     }
-  }, [asked]);
+  }, [asked, warned]);
   const chooseSound = (on: boolean) => {
     setSound(!setSoundOn(on).muted);
     markSoundQuestionAnswered();
     setAsked(true);
   };
-  const answerQuestion = (on: boolean) => {
+  const readNotice = () => {
     answeredByQuestion.current = true;
+    markAdultNoticeRead();
+    setWarned(true);
+  };
+  const answerQuestion = (on: boolean) => {
+    readNotice();
     chooseSound(on);
   };
   return (
@@ -93,16 +107,27 @@ export function TitleScreen() {
         </div>
         <p className="title-eyebrow">Fictional cricket management</p>
         <h1 className="title-wordmark" tabIndex={-1}>
-          <span className="title-lord">Lord Penwright</span>{" "}
+          <span className="title-lord">Lord <span className="title-penwright">Penwright KC</span></span>{" "}
           <span className="title-cricket">Cricket <b>2027</b></span>
         </h1>
         <p className="title-tagline">Eight clubs, eight grounds, every ball decided by you or your captain.</p>
         {leaveNotice && <p role="status" className="leave-notice" data-testid="leave-notice">{leaveNotice}</p>}
         {/* CP09 (CD-028) put the first-run sound question in view on first launch; CP12 keeps it in view but places it
             after the wordmark, so the page's one h1 comes before this h2 and the question sits just above the actions. */}
+        {/* Owner request 23: the 18+ notice shares the question's box, so first launch has one thing to answer and the main
+            buttons stay on the first screen. Someone who answered the question before there was a notice gets it alone. */}
+        {asked && !warned && (
+          <section className="title-sound-question" aria-labelledby="adult-notice-heading" data-testid="adult-notice">
+            <div className="title-sound-question-text">{ADULT_NOTICE}</div>
+            <button type="button" className="primary" onClick={readNotice}>
+              Got it
+            </button>
+          </section>
+        )}
         {!asked && (
-          <section className="title-sound-question" aria-labelledby="sound-question-heading" data-testid="sound-question">
+          <section className="title-sound-question" aria-labelledby={warned ? "sound-question-heading" : "adult-notice-heading sound-question-heading"} data-testid="sound-question">
             <div className="title-sound-question-text">
+              {!warned && ADULT_NOTICE}
               <h2 id="sound-question-heading">Play with sound?</h2>
               <p>Crowd, bat and ball, and menu sounds. You can change this at any time.</p>
             </div>

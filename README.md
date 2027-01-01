@@ -1,4 +1,4 @@
-# Lord Penwright Cricket 2027
+# Lord Penwright KC Cricket 2027
 
 This game was called Lord Cricket XXVI until December 2026; folders, ids and file types that saves depend on keep the old name ([why](docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md)).
 
@@ -25,14 +25,14 @@ This game was called Lord Cricket XXVI until December 2026; folders, ids and fil
 ### 1. Double-Click Launch on Windows 10/11 (Portable ZIP or Git Checkout)
 
 - **From the Portable Game ZIP (`npm run package:game`) — Zero Prerequisites Required**:
-  1. Extract `release-packages/lord-penwright-cricket-2027-game-<commit>.zip` to a folder on your Windows laptop (extract first; do not run from inside Windows Explorer's unextracted ZIP preview).
-  2. Double-click **`Play-Lord-Penwright-Cricket.bat`** (or `start-game.bat`).
-  3. It automatically uses Node.js 18+ if installed, real Python 3 if installed (ignoring the Microsoft Store `WindowsApps` stub), or compiles and launches **`LordPenwrightCricket2027.exe`** using Windows' built-in `.NET Framework 4.x` (`csc.exe`) compiler with **zero external downloads**.
+  1. Extract `release-packages/lord-penwright-kc-cricket-2027-game-<commit>.zip` to a folder on your Windows laptop (extract first; do not run from inside Windows Explorer's unextracted ZIP preview).
+  2. Double-click **`Play-Lord-Penwright-KC-Cricket.bat`** (or `start-game.bat`).
+  3. It automatically uses Node.js 18+ if installed, real Python 3 if installed (ignoring the Microsoft Store `WindowsApps` stub), or compiles and launches **`LordPenwrightKCCricket2027.exe`** using Windows' built-in `.NET Framework 4.x` (`csc.exe`) compiler with **zero external downloads**.
   4. Opens **`http://127.0.0.1:4180/`** in a standalone Microsoft Edge / Google Chrome `--app=` desktop window.
-  5. To stop a background server later, double-click **`Stop-Lord-Penwright-Cricket.bat`** (or right-click the **`Lord Penwright Cricket 2027`** Windows system-tray icon and click **Quit Server**). You can also double-click **`Build-Exe.bat`** to generate `LordPenwrightCricket2027.exe` directly.
+  5. To stop a background server later, double-click **`Stop-Lord-Penwright-KC-Cricket.bat`** (or right-click the **`Lord Penwright KC Cricket 2027`** Windows system-tray icon and click **Quit Server**). You can also double-click **`Build-Exe.bat`** to generate `LordPenwrightKCCricket2027.exe` directly.
 - **From a Git Repository Checkout on Windows**:
-  - Double-click **`Play-Lord-Penwright-Cricket.bat`** in the repository root. It verifies Node.js (`>=22.12.0`), runs `npm ci` automatically on first run if `node_modules` is missing, runs `npm run build` automatically whenever `apps/web/dist` is missing or older than source files (`apps/`, `packages/`), starts `start.mjs` on `http://127.0.0.1:4180/`, and opens the standalone `--app=` window.
-  - Optional helpers in `tools/windows/`: `Stop-Lord-Penwright-Cricket.bat` (stops the background server), `Create-Desktop-Shortcut.ps1` (creates a Windows Desktop / Start Menu shortcut), and `npm run package:windows-exe` (`build-exe.ps1`, compiles `LordPenwrightCricket2027.exe` at repo root).
+  - Double-click **`Play-Lord-Penwright-KC-Cricket.bat`** in the repository root. It verifies Node.js (`>=22.12.0`), runs `npm ci` automatically on first run if `node_modules` is missing, runs `npm run build` automatically whenever `apps/web/dist` is missing or older than source files (`apps/`, `packages/`), starts `start.mjs` on `http://127.0.0.1:4180/`, and opens the standalone `--app=` window.
+  - Optional helpers in `tools/windows/`: `Stop-Lord-Penwright-KC-Cricket.bat` (stops the background server), `Create-Desktop-Shortcut.ps1` (creates a Windows Desktop / Start Menu shortcut), and `npm run package:windows-exe` (`build-exe.ps1`, compiles `LordPenwrightKCCricket2027.exe` at repo root).
 
 ### 2. Developer CLI Quick Start (Windows, Linux, macOS)
 
@@ -47,7 +47,7 @@ node start.mjs
 Then open **`http://127.0.0.1:4180/`** (or run `node start.mjs --open`). Because the game uses ES module Web Workers (`apps/web/src/match/match.worker.ts`, `determinism.worker.ts`), serve `apps/web/dist` over HTTP (`127.0.0.1:4180`) rather than opening `index.html` via `file://`. IndexedDB saves are bound to the `http://127.0.0.1:4180` origin.
 
 - **Development server**: `npm run dev`
-- **Shareable offline zips**: `npm run package:game` (writes `lord-penwright-cricket-2027-game-<commit>.zip` and `lord-penwright-cricket-2027-source-<commit>.zip` to `release-packages/`)
+- **Shareable offline zips**: `npm run package:game` (writes `lord-penwright-kc-cricket-2027-game-<commit>.zip` and `lord-penwright-kc-cricket-2027-source-<commit>.zip` to `release-packages/`)
 - **Compile standalone Windows `.exe` (on Windows)**: `npm run package:windows-exe`
 - **Full core verification**: `npm run verify:09:core`
 - **Browser E2E verification**: `npx playwright install chromium firefox && npm run test:ui`
@@ -126,8 +126,8 @@ Then open **`http://127.0.0.1:4180/`** (or run `node start.mjs --open`). Because
 
 ### Windows Double-Click & Zero-Dependency `.NET` Portable Launcher (`accepted`)
 
-- **Repo-Root & Portable Batch/PowerShell Launchers (`Play-Lord-Penwright-Cricket.bat`, `tools/windows/*`)**: Double-clickable Windows entry points that probe `GET /__lcxxvi-health` for running instances, auto-build stale checkouts, open Microsoft Edge / Chrome in standalone `--app=http://127.0.0.1:4180/` window mode, and cleanly shut down via `POST /__lcxxvi-shutdown`.
-- **Native `.NET Framework 4.x` C# Executable (`tools/windows/LordPenwrightCricketLauncher.cs`)**: Compiles in < 2 seconds on any Windows 10/11 machine using built-in `csc.exe` (`npm run package:windows-exe` or `Build-Exe.bat`) into `LordPenwrightCricket2027.exe`, providing a built-in `HttpListener` static server and Windows notification-area tray icon with zero external dependencies.
+- **Repo-Root & Portable Batch/PowerShell Launchers (`Play-Lord-Penwright-KC-Cricket.bat`, `tools/windows/*`)**: Double-clickable Windows entry points that probe `GET /__lcxxvi-health` for running instances, auto-build stale checkouts, open Microsoft Edge / Chrome in standalone `--app=http://127.0.0.1:4180/` window mode, and cleanly shut down via `POST /__lcxxvi-shutdown`.
+- **Native `.NET Framework 4.x` C# Executable (`tools/windows/LordPenwrightKCCricketLauncher.cs`)**: Compiles in < 2 seconds on any Windows 10/11 machine using built-in `csc.exe` (`npm run package:windows-exe` or `Build-Exe.bat`) into `LordPenwrightKCCricket2027.exe`, providing a built-in `HttpListener` static server and Windows notification-area tray icon with zero external dependencies.
 
 ### Built since Stage 10 (17 and 18 November 2026)
 
@@ -175,7 +175,7 @@ See [`docs/ROADMAP_AND_AI_GUIDE.md`](docs/ROADMAP_AND_AI_GUIDE.md) and [`docs/MA
 
 ## Complete Instructions for AIs to Maintain & Build Out the Roadmap
 
-If you are an AI coding agent or engineer maintaining or extending Lord Penwright Cricket 2027, follow this exact workflow (and read [`docs/ROADMAP_AND_AI_GUIDE.md`](docs/ROADMAP_AND_AI_GUIDE.md) for detailed stage blueprints):
+If you are an AI coding agent or engineer maintaining or extending Lord Penwright KC Cricket 2027, follow this exact workflow (and read [`docs/ROADMAP_AND_AI_GUIDE.md`](docs/ROADMAP_AND_AI_GUIDE.md) for detailed stage blueprints):
 
 1. **Read the governance chain in order before editing**:
    - [`AGENTS.md`](AGENTS.md) -> [`docs/ROADMAP_AND_AI_GUIDE.md`](docs/ROADMAP_AND_AI_GUIDE.md) -> [`docs/AI_CONTINUATION.md`](docs/AI_CONTINUATION.md) -> [`docs/MASTER_BUILD_LEDGER.md`](docs/MASTER_BUILD_LEDGER.md) -> [`docs/NEXT_PASS.md`](docs/NEXT_PASS.md) -> [`docs/OWNER_DECISIONS_2026-11-13.md`](docs/OWNER_DECISIONS_2026-11-13.md).
