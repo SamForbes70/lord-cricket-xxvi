@@ -1,6 +1,7 @@
 /** The three-tier Hall of Fame's reader (item 294, phase 2) over a small made-up career: who is named, who is gone, and what is read when. */
 import { describe, expect, it } from "vitest";
-import { PERSISTENT_WORLD_STATE_V26_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V26_VERSION, TIER_MATCH_COMPLETION_V3_VERSION } from "@lcxxvi/contracts/tiered";
+import { PERSISTENT_WORLD_STATE_V26_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V26_VERSION, PERSISTENT_WORLD_STATE_V27_VERSION, TIER_MATCH_COMPLETION_V3_VERSION } from "@lcxxvi/contracts/tiered";
+import { PAVILION_TIER_FACTORS_V1, PAVILION_TIER_FACTORS_V2, pavilionTierFactors } from "@lcxxvi/projections";
 import type { TieredCareerSaveState, TieredWorldRepository } from "@lcxxvi/persistence/tiered";
 import { createTieredHall } from "../../apps/web/src/tiered/tiered-hall.js";
 
@@ -23,7 +24,7 @@ const player = (playerId: string) => ({ playerId, name: `Name ${playerId}`, role
 const digest = (fixtureId: string) => ({ digestVersion: "LC_CAREER_MATCH_DIGEST_V1", fixtureId, groundId: null, creaseOrder: [[], []], fielding: [] });
 
 /** One finished season of 44 matches in tier 1 between clubs a and b (kept whole) and one washed out, then one day of the next. */
-function career(broken: string | null = null) {
+function career(broken: string | null = null, worldStateVersion: string = PERSISTENT_WORLD_STATE_V26_VERSION) {
   const matches = Array.from({ length: 44 }, (_, i) => result(`m${i}`, i + 1, 2027, "a", "b")), today = result("n1", 1, 2028, "a", "b");
   const washed = { completionVersion: TIER_MATCH_COMPLETION_V3_VERSION, fixtureId: "wet", selectedTeams: null };
   const record = { seasonNumber: 1, calendarYear: 2027, tiers: [{ completedMatches: [...matches, washed] }, { completedMatches: [result("t2", 2, 2027, "c", "d")] }, { completedMatches: [] }], internationalCompletions: [] };
@@ -40,7 +41,7 @@ function career(broken: string | null = null) {
   } as unknown as TieredWorldRepository;
   // a01 plays for club a; a02 has retired; a03 and a04 have been dropped from the free agents.
   const opening = {
-    worldStateVersion: PERSISTENT_WORLD_STATE_V26_VERSION, controlledTeamId: "a", currentSeasonNumber: 2, currentCalendarYear: 2028, completedSeasons: [{ seasonId: "s1", recordSha256: "r1" }],
+    worldStateVersion, controlledTeamId: "a", currentSeasonNumber: 2, currentCalendarYear: 2028, completedSeasons: [{ seasonId: "s1", recordSha256: "r1" }],
     seasonArchiveIndex: [{ seasonId: "s1", keptFixtureIds: matches.map((m) => m.fixtureId) }], economy: { freeAgents: [{ playerId: "b11", player: player("b11") }] },
     currentSeason: { tiers: [{ schedule: { fixtures: [{}, {}] } }], calendar: { fixtures: [] } },
     lifecycle: {
@@ -65,6 +66,17 @@ describe("the three-tier Hall of Fame's reader", () => {
     expect(view.people["a04"]!.name).toBe("Shown Name");
     expect(view.people["b11"]).toMatchObject({ now: "Without a club.", gone: null, hasPage: false });
     expect(view.club.matchesWithoutFielding).toBe(0);
+  });
+
+  it("rates a V27 career with the factors measured for it, and every earlier career as before", async () => {
+    expect(pavilionTierFactors(PERSISTENT_WORLD_STATE_V27_VERSION)).toBe(PAVILION_TIER_FACTORS_V2);
+    expect(pavilionTierFactors(PERSISTENT_WORLD_STATE_V26_VERSION)).toBe(PAVILION_TIER_FACTORS_V1);
+    expect(pavilionTierFactors("LC_PERSISTENT_WORLD_STATE_V19_WASHOUTS")).toBe(PAVILION_TIER_FACTORS_V1);
+    expect(PAVILION_TIER_FACTORS_V1.club["tier-2"]!.factors).toEqual({ BATTING: 1000, BOWLING: 900, FIELDING: 950, KEEPING: 1000 });
+    expect(PAVILION_TIER_FACTORS_V2.club["tier-2"]!.factors).toEqual({ BATTING: 920, BOWLING: 860, FIELDING: 910, KEEPING: 1000 });
+    // The same matches: a lower first-season average makes the same innings worth more in a V27 career.
+    const peak = async (version: string) => (await career(null, version).read()).club.boards.BATTING.greatestEver[0]!.peak!.rating;
+    expect(await peak(PERSISTENT_WORLD_STATE_V27_VERSION)).toBeGreaterThan(await peak(PERSISTENT_WORLD_STATE_V26_VERSION));
   });
 
   it("reads a finished season once and then only the new match day, and skips a washed-out match", async () => {
