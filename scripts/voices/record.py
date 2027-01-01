@@ -47,6 +47,9 @@ RESPELLED = {
     "ranga": "rang-a",
     "Bastard": "Barstard",
     "bastard": "barstard",
+    # Said straight after a shout, "bugger" loses its middle.
+    "Nothing! Bugger all!": "Nothing. Bugger all!",
+    "in a row! Bugger me!": "in a row. Bugger me!",
 }
 # Where no spelling gives the sound, the sounds themselves: as the voice has them, and as they should be.
 RESOUNDED = {"pahˈiəɹi": "pahˈiːɹi"}

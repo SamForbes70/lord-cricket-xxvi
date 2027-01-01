@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Format } from "@lcxxvi/contracts";
 import {
-  ADULT_GAP, ADULT_POOL, COLOUR_POOL, SPOKEN_POOL, adultLine, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, type ColourExchange, type LivelyCommentary,
+  ADULT_GAP, ADULT_POOL, COLOUR_POOL, SPOKEN_POOL, adultLine, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, voiceKey, type ColourExchange, type LivelyCommentary,
 } from "@lcxxvi/projections/colour";
 import { GOSSIP, dayNumber, gossipFor } from "../../apps/web/src/career/clubhouse-gossip.js";
 import { sameJokes } from "../../packages/projections/src/colour/variety.js";
@@ -140,9 +140,17 @@ describe("how the jokes for adults are used", () => {
     for (const x of again) expect(heard.has(x.lineKey)).toBe(false);
   });
 
-  it("still come, to be read, when the voices are on", () => {
+  it("are recorded, and so are the older lines said another way, in the older words and the newer", () => {
+    const clips = JSON.parse(readFileSync("apps/web/src/voices/index.json", "utf8")) as Record<string, unknown>;
+    const silent = (line: string) => renderColourLine(line, {}).filter((speech) => clips[voiceKey(speech)] === undefined);
+    for (const line of lines) expect(silent(line), line).toEqual([]);
+    const changed = Object.values(SPOKEN_POOL).flat().map(({ line }) => line).filter((line) => adultLine(line) !== line);
+    for (const line of changed) expect([...silent(line), ...silent(adultLine(line))], line).toEqual([]);
+    // So with the voices on they are heard.
     const { match, feed } = runs[0]!;
-    expect([...projectLivelyCommentary(feed, { ...contextFor(match), adult: true, spoken: true }).values()].some(isAdult)).toBe(true);
+    const told = [...projectLivelyCommentary(feed, { ...contextFor(match), adult: true, spoken: true }).values()].filter(isAdult);
+    expect(told.length).toBeGreaterThan(0);
+    for (const { speeches } of told) for (const speech of speeches) expect(clips[voiceKey(speech)], speech.text).toBeDefined();
   });
 });
 

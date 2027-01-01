@@ -146,8 +146,8 @@ export const SPOKEN_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object
 /** The lines with a name or a figure in them, which can only be read. */
 const READ_POOL: typeof SPOKEN_POOL = Object.fromEntries(Object.keys(COLOUR_POOL).map((kind) => [kind, written(kind).filter(({ line }) => line.includes("{"))]));
 /**
- * The jokes for adults. They are in neither pool above: those are what is recorded and what is compared for repeated jokes,
- * and both must stay the same when these are switched off.
+ * The jokes for adults. They are in neither pool above, though they are recorded too: those are what is compared for repeated
+ * jokes, and what is said when these are switched off must stay the same.
  */
 export const ADULT_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.fromEntries(
   Object.entries(ADULT_LINES).map(([kind, text]) => [kind, text.trim().split("\n").map((line, at) => ({ id: `${kind}.${at}`, line }))]),
@@ -230,7 +230,7 @@ export function renderColourLine(line: string, facts: Facts): ColourSpeech[] {
 
 /** Every speech that has a recording, for scripts/voices/pack.ts and the tests. */
 export const recordedSpeeches = (): ColourSpeech[] =>
-  [SPOKEN_POOL, BRIGHTON_POOL].flatMap((pool) => Object.values(pool).flat()).flatMap(({ line }) => RECORDED_REDS.flatMap((red) => renderColourLine(line, { red })));
+  [SPOKEN_POOL, BRIGHTON_POOL, ADULT_POOL].flatMap((pool) => Object.values(pool).flat()).flatMap(({ line }) => [line, adultLine(line)]).flatMap((line) => RECORDED_REDS.flatMap((red) => renderColourLine(line, { red })));
 
 /** The name of a speech's recording. scripts/voices/pack.ts checks that no two share one. */
 export const voiceKey = (speech: ColourSpeech): string => fnv1a32(`${speech.speaker}:${speech.text}`).toString(36);

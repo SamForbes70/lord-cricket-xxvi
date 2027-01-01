@@ -56,17 +56,19 @@ Because it shares the box, no existing browser test needed a change, in one plac
 
 "Adult humour" is on the Settings page and on unless switched off (`lcxxvi-adult-humour`). Off means no adult lines and no gossip.
 
-The Brighton lines are on another branch, with their own cheeky section, `red.cheeky`. When the two meet, one condition applies the switch to it. In `#brightonChat`:
+The Brighton lines have their own cheeky section, `red.cheeky`, and one condition applies the switch to it. In `#brightonChat`:
 
 ```ts
 if (this.context.adult === true && who.adult && CHEEKY_RED_LINES_ON[who.name] === true && this.#cheeky < CHEEKY_A_MATCH) ...
 ```
 
-`use-lively.ts` already passes `adult`, and `continueLivelyCommentary` already compares it. The Brighton tests that expect cheeky lines will need `adult: true` in their context.
+`use-lively.ts` already passes `adult`, and `continueLivelyCommentary` already compares it. The Brighton tests that expect cheeky lines pass `adult: true`.
 
 ## Recording
 
-None of the 60 is recorded, so with the voices on they are read and not heard. `npx tsx scripts/voices/lines.ts adult` lists what to record: 189 speeches (Barney 94, Dot 88, Horrie 7), 8,153 characters. Once recorded they must also be allowed by the pack script, which packs the spoken pool only.
+All 60 are recorded, and so are the older lines said another way: 195 speeches, of which 10 had a recording already, so 185 are new. `npx tsx scripts/voices/lines.ts adult` lists them. They are fetched when wanted and not stored for offline play. While recordings cannot be fetched, none of them is chosen, because it would be read and not heard.
+
+They were checked by program only: each clip exists, is neither silent nor clipped, has a likely length, and was put through a speech recogniser. Nobody has listened to them all.
 
 ## Older lines said another way
 
@@ -89,7 +91,7 @@ Approved by the owner. With the switch on, these older lines are said the newer 
 
 ## Size
 
-Measured against a build of the same branch without this request (953e6aa). No budget was raised.
+Before the older lines were changed and the recordings made (the 185 new recordings are 1,024,731 bytes). Measured against a build of the same branch without this request (953e6aa). No budget was raised.
 
 | File | Before | After | Approved limit |
 | --- | --- | --- | --- |
