@@ -68,21 +68,24 @@ if (this.context.adult === true && who.adult && CHEEKY_RED_LINES_ON[who.name] ==
 
 None of the 60 is recorded, so with the voices on they are read and not heard. `npx tsx scripts/voices/lines.ts adult` lists what to record: 189 speeches (Barney 94, Dot 88, Horrie 7), 8,153 characters. Once recorded they must also be allowed by the pack script, which packs the spoken pool only.
 
-## Tame lines to consider
+## Older lines said another way
 
-These are recorded, and changing a word orphans the recording, so they were not touched. Suggestions only:
+Approved by the owner. With the switch on, these older lines are said the newer way; with it off they are word for word what they were, and their recordings stay. `ADULT_SWAPS` and `ADULT_UNTOLD` in `pool-adult.ts` hold the list.
 
-| Now | Could be |
+| Older | With the switch on |
 | --- | --- |
-| B: Crikey! Blimey! And whatever comes after blimey! | B: Crikey! Blimey! Bloody hell! |
-| B: Three in a row! Oh my goodness! Oh my giddy goodness! | B: Three in a row! You beautiful bastard! |
+| B: Crikey! Blimey! And whatever comes after blimey! D: Quiet, usually. We could try it. | B: Crikey! Blimey! Bloody hell! D: In that order, every time. |
+| B: Three in a row! Oh my goodness! Oh my giddy goodness! | B: Three in a row! Bugger me! |
 | B: Nothing! Not a sausage! | B: Nothing! Bugger all! |
 | B: That raced away like a dog with a sausage! | B: That's gone like a bloke who's heard his wife's car! |
-| B: Knock knock. (and the three speeches after it) | Cut |
-| B: Pick a card, any card. (and the speeches after it) | Cut |
 | B: Not even a wide! That's just rude. (Langport, all out for nought) | B: Not even a wide! Tight bastards. |
+| The card trick, and the knock knock joke | Not told |
 
-"Hell" is not on the agreed list, so the first needs a yes.
+- The replies not shown stay as they were.
+- "Three in a row! You beautiful bastard!" was suggested first and dropped: it spoke to the bowler, who may be under 18.
+- "Hell" is allowed in "Bloody hell" and nowhere else. The test holds both rules.
+- "Tight bastards" is about the side that bowled Langport out in 1913, and nobody on the ground.
+- A line is still chosen, and remembered as heard, by its older words. So moving the switch does not make an old joke new again.
 
 ## Size
 

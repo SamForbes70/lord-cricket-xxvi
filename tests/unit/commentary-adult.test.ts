@@ -7,15 +7,17 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Format } from "@lcxxvi/contracts";
 import {
-  ADULT_GAP, ADULT_POOL, COLOUR_POOL, SPOKEN_POOL, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, type ColourExchange, type LivelyCommentary,
+  ADULT_GAP, ADULT_POOL, COLOUR_POOL, SPOKEN_POOL, adultLine, continueLivelyCommentary, lineKey, projectLivelyCommentary, renderColourLine, type ColourExchange, type LivelyCommentary,
 } from "@lcxxvi/projections/colour";
 import { GOSSIP, dayNumber, gossipFor } from "../../apps/web/src/career/clubhouse-gossip.js";
 import { sameJokes } from "../../packages/projections/src/colour/variety.js";
+import { ADULT_SWAPS, ADULT_UNTOLD } from "../../packages/projections/src/colour/pool-adult.js";
 import { contextFor, feedFor, playMatch, type PlayedMatch } from "../helpers/lively-matches.js";
 
 const lines = Object.values(ADULT_POOL).flat().map(({ line }) => line);
 const older = [...new Set([...Object.values(COLOUR_POOL).flat(), ...Object.values(SPOKEN_POOL).flat().map(({ line }) => line)])];
-const everything = [...lines, ...GOSSIP];
+const swapped = ADULT_SWAPS.map(([, newer]) => newer);
+const everything = [...lines, ...swapped, ...GOSSIP];
 
 describe("what the jokes for adults say", () => {
   it("are sixty exchanges, each well formed and ready to be recorded", () => {
@@ -37,6 +39,8 @@ describe("what the jokes for adults say", () => {
     const allowed = /^(?:bloody|bugger|bastards?|shit|arse|pissed|piss|bollocks)$/i;
     const strong = /\b(?:\w*f[u*]ck\w*|cunt\w*|twat\w*|wank\w*|tosser\w*|prick\w*|cocks?(?:sucker\w*)?|dick\w*|slut\w*|whore\w*|slag\w*|bitch\w*|tits?|penis|vagina|bugger\w*|bastard\w*|\w*shit\w*|arse\w*|piss\w*|bollock\w*|bloody)\b/gi;
     for (const line of everything) for (const word of line.match(strong) ?? []) expect(word, line).toMatch(allowed);
+    // Agreed in this one expression and nowhere else.
+    for (const line of everything) expect(line.replace(/\bBloody hell\b/g, "")).not.toMatch(/\bhell\b/i);
     expect(everything.some((line) => /\bbollocks\b/.test(line))).toBe(true);
   });
 
@@ -139,6 +143,54 @@ describe("how the jokes for adults are used", () => {
   it("still come, to be read, when the voices are on", () => {
     const { match, feed } = runs[0]!;
     expect([...projectLivelyCommentary(feed, { ...contextFor(match), adult: true, spoken: true }).values()].some(isAdult)).toBe(true);
+  });
+});
+
+describe("the older lines said another way", () => {
+  const spoken = Object.values(SPOKEN_POOL).flat();
+
+  it("are five, each found in one line, and the two untold yarns are there to be left out", () => {
+    expect(ADULT_SWAPS.length).toBe(5);
+    for (const [older, newer] of ADULT_SWAPS) {
+      const found = spoken.filter(({ line }) => line.includes(older));
+      expect(found.length, older).toBe(1);
+      const said = adultLine(found[0]!.line);
+      expect(said).toBe(found[0]!.line.replace(older, newer));
+      expect(said).not.toContain(older);
+      for (const part of said.split(" | ")) expect(part).toMatch(/^[DBH]: [A-Z].*[.!?]$/);
+      // No slot and no word for anybody on the ground.
+      expect(newer).toMatch(/^[A-Za-z .,:!'|]+$/);
+      expect(newer.replace("a bloke who's heard his wife's car", "")).not.toMatch(/\b(?:you|your|he|she|his|her|him|they|them|batters?|bowlers?|keeper|fielders?|captain|players?|umpires?)\b/i);
+    }
+    expect(spoken.filter(({ line }) => adultLine(line) !== line).length).toBe(5);
+    for (const topic of ADULT_UNTOLD) expect(spoken.filter((x) => x.topic === topic).length, topic).toBe(1);
+  });
+
+  it("are said the new way with the switch on and the old way with it off, and two yarns are told only with it off", () => {
+    const targets = spoken.filter(({ line, topic }) => adultLine(line) !== line || ADULT_UNTOLD.includes(topic ?? ""));
+    expect(targets.length).toBe(7);
+    const t20s = runs.filter(({ format }) => format === "T20");
+    const seen = { on: new Set<string>(), off: new Set<string>() };
+    for (const { id, line, topic } of targets) {
+      // A listener who has heard everything else is told this one as soon as it fits.
+      const heard = new Map(older.filter((other) => other !== line).map((other) => [lineKey(other), 1]));
+      for (const { match, feed } of t20s) for (const adult of [true, false]) {
+        const x = [...projectLivelyCommentary(feed, { ...contextFor(match), heard, adult }).values()].find(({ lineId }) => lineId === id);
+        if (!x) continue;
+        seen[adult ? "on" : "off"].add(id);
+        expect(x.speeches).toEqual(renderColourLine(adult ? adultLine(line) : line, {}));
+        expect(x.lineKey).toBe(lineKey(line));
+        if (adult) expect(ADULT_UNTOLD).not.toContain(topic);
+      }
+    }
+    expect([...seen.off].sort()).toEqual(targets.map(({ id }) => id).sort());
+    expect([...seen.on].sort()).toEqual(targets.filter(({ topic }) => !ADULT_UNTOLD.includes(topic ?? "")).map(({ id }) => id).sort());
+  }, 600_000);
+
+  it("are not counted as at hand when recordings cannot be fetched: those at hand are of the older words", () => {
+    const { match, feed } = runs[0]!, atHand = { lines: new Set(spoken.map(({ line }) => lineKey(line))), turns: [feed[0]!.sequence] };
+    const on = [...projectLivelyCommentary(feed, { ...contextFor(match), adult: true, spoken: true, atHand }).values()];
+    expect(on.some(isAdult)).toBe(false);
   });
 });
 

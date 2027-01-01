@@ -13,7 +13,7 @@ import { fnv1a32 } from "../commentary-phrases.js";
 import { BRIGHTON_LINES, CHEEKY_RED_LINES, CHEEKY_RED_LINES_ON } from "./pool-brighton.js";
 import { MATCH_LINES } from "./pool-match.js";
 import { PLAY_LINES } from "./pool-play.js";
-import { ADULT_LINES } from "./pool-adult.js";
+import { ADULT_LINES, ADULT_SWAPS, ADULT_UNTOLD } from "./pool-adult.js";
 import { OFFTRACK_LINES, SAGAS } from "./pool-offtrack.js";
 import { RUN_LINES } from "./pool-runs.js";
 import { REVIEW_LINES } from "./pool-reviews.js";
@@ -155,6 +155,8 @@ export const ADULT_POOL: Readonly<Record<string, readonly PoolLine[]>> = Object.
 /** At least this many balls between two of them (five overs; longer in the longer games), and how likely one is once it is due. */
 export const ADULT_GAP: Readonly<Record<Format, number>> = { T20: 30, ODI: 45, RED_BALL: 90 };
 const ADULT_SHARE = 0.5;
+/** An older line as it is said with the jokes for adults on. */
+export const adultLine = (line: string): string => ADULT_SWAPS.reduce((said, [older, newer]) => said.replace(older, newer), line);
 
 /**
  * The Brighton lines are kept out of the pools above: those are what is recorded and what is compared for repeated jokes, and
@@ -422,6 +424,7 @@ export class LivelyCommentary {
   /** Whether a yarn may be told now: its first half heard, nothing else on its subject in this match, and Horrie introduced. */
   #mayTell(line: string, topic: string | undefined): boolean {
     if (topic === undefined) return true;
+    if (this.context.adult === true && ADULT_UNTOLD.includes(topic)) return false;
     if (hasHorrie(line) && !this.#metHorrie()) return false;
     const before = SOON_AFTER[topic];
     if (before !== undefined) return !this.#topics.includes(topic) && this.#topics.some((told) => told.startsWith(before));
@@ -585,9 +588,11 @@ export class LivelyCommentary {
     return true;
   }
   #canBeHeard(line: string): boolean {
-    const { spoken, atHand } = this.context;
+    const { spoken, atHand, adult } = this.context;
     if (!spoken || !atHand || atHand.turns.length === 0) return true;
-    return atHand.turns.filter((from) => from <= this.#entry!.sequence).length % 2 === 0 || atHand.lines.has(lineKey(line));
+    if (atHand.turns.filter((from) => from <= this.#entry!.sequence).length % 2 === 0) return true;
+    // The recordings at hand are of the older words.
+    return atHand.lines.has(lineKey(line)) && !(adult === true && adultLine(line) !== line);
   }
   #commit(kind: string, lineId: string, line: string, weight: ColourWeight, facts: Facts): void {
     const sequence = this.#entry!.sequence, topic = TOPIC_OF.get(line);
@@ -596,7 +601,7 @@ export class LivelyCommentary {
     for (const said of [line, ...cousins(line)]) this.#used.set(said, this.#balls);
     this.#exchanges.set(sequence, {
       sequence, kind, lineId, lineKey: lineKey(line), weight,
-      speeches: renderColourLine(line, facts),
+      speeches: renderColourLine(this.context.adult === true ? adultLine(line) : line, facts),
       facts: Object.fromEntries(slotsOf(line).map((slot) => [slot, String(facts[slot])])),
     });
     if (kind.startsWith("red.")) this.#redAt = this.#balls;
@@ -613,7 +618,7 @@ export class LivelyCommentary {
     if (this.#balls - (this.#adultAt ?? 12 - gap) < gap || !this.#chance("adult", ADULT_SHARE)) return false;
     if (chase && (inn.wickets >= 8 || chase.need <= 30 || (chase.ballsLeft !== null && chase.ballsLeft <= 30))) return false;
     const ready = Object.entries(ADULT_POOL).flatMap(([kind, lines]) => lines.map((x) => ({ kind, ...x, last: this.#lastHeard(x.line) })))
-      .filter(({ line }) => !this.#used.has(line) && (!hasHorrie(line) || this.#metHorrie()));
+      .filter(({ line }) => !this.#used.has(line) && (!hasHorrie(line) || this.#metHorrie()) && this.#canBeHeard(line));
     // One never heard, or else the one unheard for longest.
     const least = Math.min(...ready.map(({ last }) => last)), choices = ready.filter(({ last }) => last === least);
     if (choices.length === 0) return false;

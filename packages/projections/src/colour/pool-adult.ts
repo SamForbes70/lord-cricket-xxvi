@@ -10,6 +10,21 @@
  *
  * The lines are in no other pool, so with the setting "Adult humour" off the commentary is word for word what it was.
  */
+
+/**
+ * With the setting on, these older words are said the newer way. The line is still chosen and remembered by its older words,
+ * so nothing else about the commentary moves. "Hell" is agreed in "Bloody hell" and nowhere else.
+ */
+export const ADULT_SWAPS: readonly (readonly [older: string, newer: string])[] = [
+  ["B: Crikey! Blimey! And whatever comes after blimey! | D: Quiet, usually. We could try it.", "B: Crikey! Blimey! Bloody hell! | D: In that order, every time."],
+  ["B: Three in a row! Oh my goodness! Oh my giddy goodness!", "B: Three in a row! Bugger me!"],
+  ["B: Nothing! Not a sausage!", "B: Nothing! Bugger all!"],
+  ["B: That raced away like a dog with a sausage!", "B: That's gone like a bloke who's heard his wife's car!"],
+  ["B: Not even a wide! That's just rude.", "B: Not even a wide! Tight bastards."],
+];
+/** And these yarns, by topic, are too tame to tell. */
+export const ADULT_UNTOLD: readonly string[] = ["card-trick", "knock-knock"];
+
 export const ADULT_LINES = {
   "adult.pub": `
 B: I once opened the batting with a hangover so bad I could hear the grass growing. | D: How long did you last? | B: Three balls. I middled the second one, and the noise nearly finished me.
