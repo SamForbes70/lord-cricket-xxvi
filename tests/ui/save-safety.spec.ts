@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 // Stage 11A, save safety (docs/pavilion/step11/STAGE11A_SAVE_SAFETY.md): Settings shows the address, asks the browser
@@ -52,7 +53,7 @@ test("back up all saves, then restore them one at a time here (replacing a chang
   const downloading = page.waitForEvent("download");
   await page.getByTestId("save-safety-backup").click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^lord-cricket-saves-.*\.lcxxvi-saves$/);
+  expect(download.suggestedFilename()).toMatch(/^lord-penwright-cricket-saves-.*\.lcxxvi-saves$/);
   const file = test.info().outputPath(download.suggestedFilename());
   await download.saveAs(file);
   await expect(page.getByTestId("save-safety-backup-status")).toContainText(/Backup ready: 1 save and \d+ records?/, { timeout: 60_000 });
@@ -96,7 +97,10 @@ test("back up all saves, then restore them one at a time here (replacing a chang
     const fresh = await context.newPage();
     await fresh.goto("/#settings");
     await expect(fresh.getByTestId("save-safety")).toBeVisible({ timeout: 30_000 });
-    await fresh.getByTestId("save-safety-restore-file").setInputFiles(file);
+    // Under the name a backup had when the game was Lord Cricket XXVI: the contents decide, not the name.
+    const oldName = test.info().outputPath("lord-cricket-saves-2026-12-30-09-00-00.lcxxvi-saves");
+    copyFileSync(file, oldName);
+    await fresh.getByTestId("save-safety-restore-file").setInputFiles(oldName);
     const freshUnits = fresh.getByTestId("save-safety-unit");
     await expect(freshUnits.and(fresh.locator('[data-unit-kind="SAVE"]'))).toContainText("Not in this browser yet", { timeout: 60_000 });
     const all = fresh.getByTestId("save-safety-restore-all");

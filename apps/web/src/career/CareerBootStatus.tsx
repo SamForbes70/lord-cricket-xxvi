@@ -47,7 +47,7 @@ export function CareerBootStatus({ phase }: { phase: CareerBootPhase }) {
   const slow = elapsedMs >= BOOT_SLOW_AFTER_MS;
   return (
     <main className="career-shell" data-testid="career-boot-status" data-boot-phase={phase}>
-      <p>Loading Lord Cricket XXVI…</p>
+      <p>Loading Lord Penwright Cricket 2027…</p>
       <div role="status">
         {showProgress && (
           <p data-testid="career-boot-step">

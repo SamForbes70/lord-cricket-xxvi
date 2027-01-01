@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 #endif
 
-namespace LordCricketLauncher
+namespace LordPenwrightCricketLauncher
 {
     internal static class Program
     {
@@ -78,8 +78,8 @@ namespace LordCricketLauncher
             if (_distRoot == null)
             {
                 MessageBox.Show(
-                    "Lord Cricket XXVI game files were not found.\n\nRun Play-Lord-Cricket.bat in the source folder or unpack the full game zip before launching.",
-                    "Lord Cricket XXVI",
+                    "Lord Penwright Cricket 2027 game files were not found.\n\nRun Play-Lord-Penwright-Cricket.bat in the source folder or unpack the full game zip before launching.",
+                    "Lord Penwright Cricket 2027",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return 1;
@@ -165,7 +165,7 @@ namespace LordCricketLauncher
                 return false;
             }
 #else
-            reason = "This copy of LordCricketXXVI.exe was built without the WebView2 window (Build-Exe.bat found no WebView2 SDK files).";
+            reason = "This copy of LordPenwrightCricket2027.exe was built without the WebView2 window (Build-Exe.bat found no WebView2 SDK files).";
             return false;
 #endif
         }
@@ -210,7 +210,7 @@ namespace LordCricketLauncher
             {
                 MessageBox.Show(
                     "Cannot start the game's local server on " + baseUrl + ".\nClose the program using that port or set PORT.\n\n" + ex.Message,
-                    "Lord Cricket XXVI",
+                    "Lord Penwright Cricket 2027",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 exitCode = 1;
@@ -274,7 +274,7 @@ namespace LordCricketLauncher
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not open the old game: " + ex.Message, "Lord Cricket XXVI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Could not open the old game: " + ex.Message, "Lord Penwright Cricket 2027", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -313,7 +313,7 @@ namespace LordCricketLauncher
                 {
                     MessageBox.Show(
                         "Cannot start local server on " + baseUrl + ".\nClose another instance or set PORT.\n\n" + ex.Message,
-                        "Lord Cricket XXVI",
+                        "Lord Penwright Cricket 2027",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return 1;
@@ -329,11 +329,11 @@ namespace LordCricketLauncher
             using (NotifyIcon tray = new NotifyIcon())
             {
                 tray.Icon = SystemIcons.Application;
-                tray.Text = "Lord Cricket XXVI (" + baseUrl + ")";
+                tray.Text = "Lord Penwright Cricket 2027 (" + baseUrl + ")";
                 tray.Visible = true;
 
                 ContextMenuStrip menu = new ContextMenuStrip();
-                menu.Items.Add("Open Lord Cricket XXVI", null, delegate { OpenGameWindow(baseUrl + "/#title"); });
+                menu.Items.Add("Open Lord Penwright Cricket 2027", null, delegate { OpenGameWindow(baseUrl + "/#title"); });
                 menu.Items.Add("Open Recovery Build", null, delegate { OpenGameWindow(baseUrl + "/engineering.html"); });
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add("Quit Server", null, delegate { ShutdownApp(); });
@@ -341,13 +341,13 @@ namespace LordCricketLauncher
                 tray.DoubleClick += delegate { OpenGameWindow(baseUrl + "/#title"); };
                 if (_fallbackReason != null)
                 {
-                    tray.ShowBalloonTip(10000, "Lord Cricket XXVI opened in your browser",
+                    tray.ShowBalloonTip(10000, "Lord Penwright Cricket 2027 opened in your browser",
                         "The game's own window needs the Microsoft Edge WebView2 Runtime, which was not found, so the game opened in your browser as before (" + baseUrl + "). Get the runtime free from Microsoft: search for \"WebView2 Runtime\".",
                         ToolTipIcon.Warning);
                 }
                 else
                 {
-                    tray.ShowBalloonTip(3000, "Lord Cricket XXVI", "Running locally on " + baseUrl + ". Right-click the tray icon to quit.", ToolTipIcon.Info);
+                    tray.ShowBalloonTip(3000, "Lord Penwright Cricket 2027", "Running locally on " + baseUrl + ". Right-click the tray icon to quit.", ToolTipIcon.Info);
                 }
 
                 Application.Run();
@@ -690,7 +690,7 @@ namespace LordCricketLauncher
             _baseUrl = baseUrl;
             _dataRoot = dataRoot;
             _openRoute = openRoute;
-            Text = "Lord Cricket XXVI";
+            Text = "Lord Penwright Cricket 2027";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(640, 480);
@@ -875,7 +875,7 @@ namespace LordCricketLauncher
             core.DocumentTitleChanged += delegate
             {
                 string title = core.DocumentTitle;
-                Text = string.IsNullOrEmpty(title) || title.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "Lord Cricket XXVI" : title;
+                Text = string.IsNullOrEmpty(title) || title.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? "Lord Penwright Cricket 2027" : title;
             };
             core.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs args)
             {

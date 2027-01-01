@@ -1,3 +1,4 @@
+import { GAME_NAME } from "../game-name.js";
 import { ScenesSelect } from "../scenes/scene-setting.js";
 import { GraphicsQualitySelect } from "../stadium/quality.js";
 import { formatGameDate } from "./format.js";
@@ -193,8 +194,8 @@ const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", S
 function exportName(from: CareerApplicationService): string {
   const world = from.getPersistentState();
   return world
-    ? `lord-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
-    : `lord-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
+    ? `lord-penwright-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
+    : `lord-penwright-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
 }
 
 /** The managed club of a listed career. Its row holds no names, so a club renamed in the career is given by the game's own name. */
@@ -1370,7 +1371,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
         )}
         <header className="career-masthead">
           <div>
-            <p className="eyebrow">LORD CRICKET XXVI</p>
+            <p className="eyebrow">{GAME_NAME}</p>
             <h1 tabIndex={-1}>
               Start a <span>Career</span>
             </h1>
@@ -1617,7 +1618,7 @@ function CareerAppScreens({ inspectionOnly = false, openSettings = false }: Care
       )}
       <header className="career-masthead">
         <div>
-          <p className="eyebrow">LORD CRICKET XXVI · MANAGEMENT</p>
+          <p className="eyebrow">{GAME_NAME} · Management</p>
           <h1 tabIndex={-1}>{team && <TeamCrest teamId={team.teamId} name={team.name} colours={team.colours} size={48} decorative />}{team?.name ?? "Career"}</h1>
           {team && (
             <div className="team-colours" aria-hidden="true">

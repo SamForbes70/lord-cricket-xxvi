@@ -30,7 +30,7 @@ export default function GroundPicture({ ground, format, innings = 0, clubs, scen
       // On a wide title the words are on the left, so the pitch moves to the right of the picture.
       const cam = stadiumCamera(title ? "close" : "wide", W, H, title && w / h > 1.1 ? 0.76 : 0.5);
       const [a, b] = matchKits(home, away);
-      const plate = paintPlate(cam, { venue: venueFor(ground), light: lightFor(format, innings, null), weather: null, colours: [a.base, a.second, b.base, b.second], wear: 0.1, green: 0.3, detail: title ? 1.1 : 0.7 }, title ? "LORD CRICKET XXVI" : ground.toUpperCase(), FONT);
+      const plate = paintPlate(cam, { venue: venueFor(ground), light: lightFor(format, innings, null), weather: null, colours: [a.base, a.second, b.base, b.second], wear: 0.1, green: 0.3, detail: title ? 1.1 : 0.7 }, title ? "LORD PENWRIGHT CRICKET 2027" : ground.toUpperCase(), FONT);
       el.width = W; el.height = H;
       const g = el.getContext("2d")!;
       if (!title) { g.drawImage(plate.canvas, 0, 0, W, H); el.dataset.state = "done"; return; }
@@ -39,8 +39,8 @@ export default function GroundPicture({ ground, format, innings = 0, clubs, scen
         activeInningsIndex: 0, strikerHand: "R", strikerId: bat[0], nonStrikerId: bat[1], keeperId: field[0], bowlerId: field[1], latestHighlight: null, keeperPoint: { x10: 1000, y10: 1280 },
         positions: FIELD.map(([x, y], i) => ({ slotId: String(i), occupiedByPlayerId: field[i + 2] ?? null, point: { x10: x * 10, y10: y * 10 } })),
       } as unknown as LiveFieldPresentation;
-      const cast = castFor({ format, batting: home, bowling: away, leftArm: false, score: "XXVI" }, new Map([[home.teamId, a], [away.teamId, b]]), "DOT");
-      drawStadium(g, { close: plate, wide: plate }, set, null, 0, { ...cast, screen: ["Lord Cricket", "XXVI"] }, FONT, false);
+      const cast = castFor({ format, batting: home, bowling: away, leftArm: false, score: "2027" }, new Map([[home.teamId, a], [away.teamId, b]]), "DOT");
+      drawStadium(g, { close: plate, wide: plate }, set, null, 0, { ...cast, screen: ["Lord Penwright Cricket", "2027"] }, FONT, false);
       el.dataset.state = "done";
     };
     // Nothing is painted until it is near the screen.
