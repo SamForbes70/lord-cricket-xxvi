@@ -1,6 +1,7 @@
 {
   "name": "lord-cricket-xxvi",
   "version": "0.1.0",
+  "description": "Lord Penwright Cricket 2027 (called Lord Cricket XXVI until December 2026): an offline cricket management game",
   "private": true,
   "type": "module",
   "engines": {

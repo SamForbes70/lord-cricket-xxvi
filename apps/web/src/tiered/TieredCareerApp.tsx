@@ -1,3 +1,4 @@
+import { GAME_NAME } from "../game-name.js";
 import { Ratings } from "./Ratings.js";
 import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
 import { scoreOfLine } from "../world/player-score.js";
@@ -1123,7 +1124,7 @@ export function TieredCareerApp() {
     <main className="career-shell" data-testid="tiered-career" aria-busy={busy}>
       <header className="career-masthead">
         <div>
-          <p className="eyebrow">LORD CRICKET XXVI · THREE-TIER CAREER</p>
+          <p className="eyebrow">{GAME_NAME} · Three-tier career</p>
           <h1>{view && !showPicker && <TeamCrest {...clubOf(view, view.clubName)} size={48} decorative />}{view && !showPicker ? view.clubName : "Three-tier career"}</h1>
           {view && !showPicker && <p data-testid="tiered-masthead">Season {view.seasonNumber} ({view.calendarYear}) · Tier {view.tierNumber}</p>}
           {view && !showPicker && view.worldEdit && <p data-testid="tiered-world-edit"><strong>{view.worldEdit.marking}</strong>: {view.worldEdit.label}.{view.worldEdit.development ? ` ${view.worldEdit.development}` : ""}</p>}

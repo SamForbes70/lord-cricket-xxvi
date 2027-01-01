@@ -895,6 +895,21 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 419. **More lines about the play are written and recorded afterwards, as a separate job,** so that repeats start later than the twelfth T20 match ([the 30-match figures](../pavilion/step13/COMMENTARY_VARIETY.md)).
 420. **The "Freshen up" training plan is removed from the eight-team career.** It is the same plan as "Balanced". No save changes.
 
+**The owner's answers and the new name (31 December 2026).** The words, in full: "1 yes and no 2 yes, 3 yep, 4 yes.  Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Items 422 and 423 are recorded on other branches.
+
+421. **Pull request 433 (the Windows test fix) merges** once every check passes ("4 yes").
+424. **The game is called Lord Penwright Cricket 2027.** It was Lord Cricket XXVI. The owner's words: "Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game." Everything a player reads changes; everything a save depends on keeps its old name ([the plan and the full list](../pavilion/step13/RENAME_LORD_PENWRIGHT.md)). The repository's own name is the owner's to change.
+
+**The owner's answers (1 January 2027, UTC).** The words, in full, to a numbered list: "1 yes. 2 yes, 3 yes, 4 yes, 5 ? 6 yes, 7 Yes, 8 Yes, 9 yes ." Question 5 had already been answered through the owner's other session. A new request followed, request 22. Items 410 to 413, 416, 417, 422 and 423 are recorded on other branches until those merge.
+
+425. **The playtest on 2 January 2027 uses the tested build `dffb4b5`,** under the old name.
+426. **Tiredness between matches stays as measured,** and its two misses are accepted: league scoring 3.4% below older careers against a mark of 4 to 9%, and internationals 5.7% above against a limit of 5%. Both marks stay recorded as FAILED.
+427. **The new save version for three-tier careers (world state V27) is approved,** for new careers only.
+428. **The size limits are raised as listed to the owner** for pull requests 432, 434, 436 and 437, measured on all of them joined. Each pull request takes only the limits its own build needs, and none may go above the list.
+429. **The new name's look and the four pronunciations** (Regenald, Baley, Parnham, Pahiry) **are approved.**
+430. **Pull requests 435, 432, 436, 434, 437 and 438 merge,** one at a time, each once every check passes.
+431. **The three Hall of Fame misses for new careers (F1, F3 and S2) are accepted.** They stay recorded as FAILED.
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

@@ -1,4 +1,6 @@
-# How to play Lord Cricket XXVI
+# How to play Lord Penwright Cricket 2027
+
+The game was called Lord Cricket XXVI until December 2026. It is the same game, and it finds the saves you already have.
 
 A guide for testing the latest build on a laptop. The clubs, players, grounds and results are fictional: eight clubs in the main world, 24 in the three-tier world. The one exception is the names of a new three-tier career: a tick box, on at first, gives it altered names of real Australian and Indian Premier League clubs and players, and six star players. Untick it for invented names. The game makes no claim to match real cricket.
 
@@ -6,10 +8,10 @@ A guide for testing the latest build on a laptop. The clubs, players, grounds an
 
 ## Start the game
 
-1. Download `lord-cricket-xxvi-game-<commit>.zip` and **extract the whole folder** (do not run it from inside the zip preview).
-2. **Windows 10 or 11:** double-click `Play-Lord-Cricket.bat`. Nothing needs installing: it uses Node.js or Python if you have them, or builds a small launcher (`LordCricketXXVI.exe`) with Windows' own .NET compiler. The launcher is unsigned, so Windows SmartScreen may ask you to confirm ("More info", then "Run anyway").
+1. Download `lord-penwright-cricket-2027-game-<commit>.zip` and **extract the whole folder** (do not run it from inside the zip preview).
+2. **Windows 10 or 11:** double-click `Play-Lord-Penwright-Cricket.bat`. Nothing needs installing: it uses Node.js or Python if you have them, or builds a small launcher (`LordPenwrightCricket2027.exe`) with Windows' own .NET compiler. The launcher is unsigned, so Windows SmartScreen may ask you to confirm ("More info", then "Run anyway").
 3. **Mac or Linux:** open a terminal in the folder and run `bash start-game.sh` (needs Node.js 18 or later, or Python 3).
-4. The game opens on its title screen at **http://127.0.0.1:4180/#title** in its own window. To stop it on Windows, double-click `Stop-Lord-Cricket.bat`, or right-click the tray icon and choose Quit Server.
+4. The game opens on its title screen at **http://127.0.0.1:4180/#title** in its own window. To stop it on Windows, double-click `Stop-Lord-Penwright-Cricket.bat`, or right-click the tray icon and choose Quit Server.
 
 **If the game window does not open,** the game is usually already running: open **http://127.0.0.1:4180/** in Edge or Chrome yourself. (Builds before 20 November 2026 could stop with "Start-Process : The system cannot find the file specified" on a laptop with one Edge install; that is fixed.)
 
@@ -17,15 +19,15 @@ Saves live in that browser, tied to that address. Clearing browser data deletes 
 
 ### The game's own window (Windows, the `windows-game` zip)
 
-The zip built by the Windows CI (`lord-cricket-xxvi-windows-<commit>.zip`) has **LordCricketXXVI.exe** with the files it needs beside it. Double-click it (or use the shortcut the installer makes) and the game opens in **its own window** at `http://localhost:4181`, keeping its saves in **`%LOCALAPPDATA%\LordCricketXXVI`** instead of in Edge, so clearing Edge's browsing data no longer deletes them. It needs the free Microsoft Edge WebView2 Runtime, already on Windows 11 and most Windows 10 PCs; without it the program opens the game in Edge on `http://127.0.0.1:4180` as before. It is unsigned, so SmartScreen may ask you to confirm, and it never updates itself: a newer zip and the installer update it.
+The zip built by the Windows CI (`lord-penwright-cricket-2027-windows-<commit>.zip`) has **LordPenwrightCricket2027.exe** with the files it needs beside it. Double-click it (or use the shortcut the installer makes) and the game opens in **its own window** at `http://localhost:4181`, keeping its saves in **`%LOCALAPPDATA%\LordCricketXXVI`** instead of in Edge, so clearing Edge's browsing data no longer deletes them. It needs the free Microsoft Edge WebView2 Runtime, already on Windows 11 and most Windows 10 PCs; without it the program opens the game in Edge on `http://127.0.0.1:4180` as before. It is unsigned, so SmartScreen may ask you to confirm, and it never updates itself: a newer zip and the installer update it.
 
-If Windows' **Smart App Control** is on (Windows Security, App and browser control), it blocks unsigned programs such as `LordCricketXXVI.exe` and offers no exception for one program. `Play-Lord-Cricket.bat` still works then if Node.js or Python is installed, because it starts no unsigned program; it uses the browser and its saves.
+If Windows' **Smart App Control** is on (Windows Security, App and browser control), it blocks unsigned programs such as `LordPenwrightCricket2027.exe` and offers no exception for one program. `Play-Lord-Penwright-Cricket.bat` still works then if Node.js or Python is installed, because it starts no unsigned program; it uses the browser and its saves.
 
-**Your careers do not move by themselves.** The first time the window opens, a notice at the top explains this. To bring careers across: press **Open the old game in Edge** (or start `Play-Lord-Cricket.bat`), go to **Settings, Save safety** and press **Back up all saves**; then in the window press **Restore from a backup...** and pick that file. Nothing is deleted from Edge. Press **Hide this message** when you are done. `Play-Lord-Cricket.bat` and the other old launch paths still work and still use the browser and its saves.
+**Your careers do not move by themselves.** The first time the window opens, a notice at the top explains this. To bring careers across: press **Open the old game in Edge** (or start `Play-Lord-Penwright-Cricket.bat`), go to **Settings, Save safety** and press **Back up all saves**; then in the window press **Restore from a backup...** and pick that file. Nothing is deleted from Edge. Press **Hide this message** when you are done. `Play-Lord-Penwright-Cricket.bat` and the other old launch paths still work and still use the browser and its saves.
 
 ### Installing it like a normal program (optional, Windows)
 
-Double-click **Install-Lord-Cricket.bat** in the unzipped folder. It copies the game to your user folder (`%LOCALAPPDATA%\Programs\LordCricketXXVI`), adds **Start menu** and **desktop** shortcuts with the game's icon, and lists it under **Settings > Apps**, where you can uninstall it. No administrator rights are needed. Run it again from a newer zip to update; that never touches your saves. Uninstalling asks first and keeps your saves (the window's in `%LOCALAPPDATA%\LordCricketXXVI`, and any in your browser) unless you tick **Also delete my saves**; saves in a browser stay there either way. The installer is not signed (the owner chose to keep everything free), so Windows may ask you to confirm the first time.
+Double-click **Install-Lord-Penwright-Cricket.bat** in the unzipped folder. It copies the game to your user folder (`%LOCALAPPDATA%\Programs\LordCricketXXVI`), adds **Start menu** and **desktop** shortcuts with the game's icon, and lists it under **Settings > Apps**, where you can uninstall it. No administrator rights are needed. Run it again from a newer zip to update; that never touches your saves. This works over a copy installed under the old name too: the old program, shortcuts and Apps entry are replaced, and the two folders keep the old name so that your saves stay found. A taskbar pin of the old game has to be pinned again. Uninstalling asks first and keeps your saves (the window's in `%LOCALAPPDATA%\LordCricketXXVI`, and any in your browser) unless you tick **Also delete my saves**; saves in a browser stay there either way. The installer is not signed (the owner chose to keep everything free), so Windows may ask you to confirm the first time.
 
 ## Where everything is
 

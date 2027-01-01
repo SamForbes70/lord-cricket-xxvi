@@ -84,6 +84,12 @@ Sent on 28 December 2026.
 
 Built as [spoken commentary](SPOKEN_COMMENTARY.md).
 
+## 21. A new name: Lord Penwright Cricket 2027
+
+> Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game.
+
+Asked on 31 December 2026 (owner item 424). Requests 18 to 20 are recorded on other branches. The plan, what changes and what must keep the old name: [RENAME_LORD_PENWRIGHT.md](RENAME_LORD_PENWRIGHT.md).
+
 ## The owner's answers, 26 December
 
 Asked as twelve numbered questions. The answer in full:
@@ -131,3 +137,7 @@ In full:
 This is owner item 408. Request 18 (item 406) is recorded on the branch `feature/player-scores` and item 407 on `feature/careers-rest-tired`.
 
 Measured on main at `ece1b05`, with the voices on, 12 computer-played T20 matches in a row: nothing repeats inside one T20 match, but by the twelfth match 77% of the exchanges had been heard in an earlier one, and one line was in all twelve. In four one-day matches the share reached 59%, with 1 to 10 repeats inside three of the four. Causes: with the voices on, 670 recorded exchanges are used before the 1,053 written ones, many sections hold only 2 to 6, and what has been used is forgotten when a match ends.
+
+## Request 22, 1 January 2027: the Brighton Dads and Lads team
+
+The owner asked for one tier 3 club to become the Brighton Dads and Lads team, with its names, colours and history looked up and used under the owner's permission, two named players, and red-head jokes from the commentators. Planned separately; nothing is built yet.
