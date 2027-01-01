@@ -54,15 +54,17 @@ Only new or changed lines are recorded again. New clips go at the end of the las
 
 The time counts every heard exchange in full, so it is the most a match could have: some are cut short or only read. What is not heard is mostly the score summaries.
 
-There are 5,264 clips at 16 kbit/s (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1,238 stored with the game, 7.3 MB, and 4,026 fetched when wanted, 24.7 MB. The Windows zip holds all of them and is 33.8 MB. For a player who has heard nothing before:
+There are 6,278 clips at 16 kbit/s (item 409 of the [decision log](../../decisions/OWNER_DECISIONS_2026-12-07.md)): 1,238 stored with the game, 7.3 MB, and 5,040 fetched when wanted, 31.9 MB. The Windows zip holds all of them: it was 33.8 MB with 5,264 clips and should be about 41 MB now (worked out, not built). For a player who has heard nothing before:
 
 | | Fetched in the first match | Heard with no connection all match |
 | --- | --- | --- |
-| Twenty20 (8) | 0.8 MB | 86% |
-| One-day (3) | 1.2 MB | 82% |
-| Five-day (2) | 2.2 MB | 75% |
+| Twenty20 (8) | 0.9 MB | 86% |
+| One-day (3) | 1.3 MB | 82% |
+| Five-day (2) | 2.4 MB | 75% |
 
 The 4,086 clips recorded for request 19 were measured and played to a speech recogniser. None is clipped, too quiet, or of an implausible length, and none has a pause of a second. No clip was found with a missing or wrong sentence. It is a rough check: the recogniser writes figures as digits, spells names its own way ("Heathersedge", "Trundalwick", "Syon Mills") and mishears single short words. It cannot say whether a line sounds natural. In the first set it missed the name in 35 of the 77 lines where Barney ends on "Dot", so he may say it too softly. The listening review is the owner's.
+
+The 1,078 clips recorded for item 419 and the new cricketers were checked the same way, with the same result. The sounds the voice is given were also searched for words it spells out letter by letter. Three of them had such a fault or a wrong vowel ("Mmmf!", "Shh!", "OW!") and were recorded again. So was one earlier clip, Dot's "Hm?", which was said as the letters H and M.
 
 ## Not done
 

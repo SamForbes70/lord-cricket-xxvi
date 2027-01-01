@@ -1,4 +1,4 @@
-// Tiny static server for Lord Cricket XXVI. No dependencies. Needs Node 18 or later.
+// Tiny static server for Lord Penwright KC Cricket 2027. No dependencies. Needs Node 18 or later.
 // The game uses web workers, so it must be served over http, not opened from a file.
 // In the portable package this file is serve.mjs, next to static-server.mjs and the built game.
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ startStaticServer({
   port,
   buildId: await readBuildId(root),
   onListening: (url) => {
-    console.log(`Lord Cricket XXVI is running at ${url}/`);
+    console.log(`Lord Penwright KC Cricket 2027 is running at ${url}/`);
     console.log("Leave this window open while you play. Press Ctrl+C to stop.");
   },
   onError: () => {

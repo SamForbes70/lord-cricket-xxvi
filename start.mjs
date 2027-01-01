@@ -13,7 +13,7 @@ try {
   await stat(resolve(root, "index.html"));
 } catch {
   console.error(
-    "The prebuilt app is missing. From the source package, run npm ci and npm run build first, or double-click Play-Lord-Cricket.bat on Windows.",
+    "The prebuilt app is missing. From the source package, run npm ci and npm run build first, or double-click Play-Lord-Penwright-KC-Cricket.bat on Windows.",
   );
   process.exit(1);
 }
@@ -41,7 +41,7 @@ startStaticServer({
   buildId: await readBuildId(root),
   onListening: (url) => {
     console.log(
-      `Lord Cricket XXVI: ${url}\nLocal autosave enabled: reload resumes the last durable checkpoint. Keep this terminal open. Ctrl+C stops the server.`,
+      `Lord Penwright KC Cricket 2027: ${url}\nLocal autosave enabled: reload resumes the last durable checkpoint. Keep this terminal open. Ctrl+C stops the server.`,
     );
     if (openOnStart) openBrowser(url);
   },

@@ -1,5 +1,6 @@
+import { PlayerScore } from "../world/ScoreBadge.js";
 import { useEffect, useRef } from "react";
-import { overallRating, ROLE_LABEL } from "../world/player-visuals.js";
+import { ROLE_LABEL } from "../world/player-visuals.js";
 import type { ContractLeaver } from "./service.js";
 
 /** The key under which "play on without renewing" is remembered, one per career season. */
@@ -28,9 +29,9 @@ function LeaverList({ leavers, showAsking }: { leavers: readonly ContractLeaver[
     <ul className="contract-leavers">
       {leavers.map((leaver) => (
         <li key={leaver.player.playerId} data-testid={`contract-leaver-${leaver.player.playerId}`} data-eleven={leaver.inBestEleven ? "true" : undefined}>
-          <strong>{leaver.player.name}</strong>
+          <span className="score-name"><PlayerScore player={leaver.player} /><strong>{leaver.player.name}</strong></span>
           <span>
-            {ROLE_LABEL[leaver.player.role] ?? leaver.player.role} · rated {overallRating(leaver.player, "T20")}
+            {ROLE_LABEL[leaver.player.role] ?? leaver.player.role}
             {leaver.inBestEleven && <> · <b>best XI</b></>}
           </span>
           {showAsking && <small>Asks ${leaver.askingWageK}k a season, now ${leaver.currentWageK}k{leaver.offerWaiting ? " · your offer is not settled yet" : ""}</small>}

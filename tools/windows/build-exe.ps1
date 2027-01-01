@@ -9,13 +9,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$SourceCs = Join-Path $PSScriptRoot 'LordCricketLauncher.cs'
+$SourceCs = Join-Path $PSScriptRoot 'LordPenwrightKCCricketLauncher.cs'
 if (-not (Test-Path $SourceCs)) {
   throw "Launcher source not found: $SourceCs"
 }
 
 if ([string]::IsNullOrWhiteSpace($OutFile)) {
-  $OutFile = Join-Path $RepoRoot 'LordCricketXXVI.exe'
+  $OutFile = Join-Path $RepoRoot 'LordPenwrightKCCricket2027.exe'
 }
 
 $CscCandidates = @(
@@ -58,7 +58,7 @@ if (-not [string]::IsNullOrWhiteSpace($WebView2Sdk)) {
 $cscArgs += @('/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', $SourceCs)
 & $Csc @cscArgs
 if ($LASTEXITCODE -ne 0) {
-  throw 'csc.exe failed to compile LordCricketXXVI.exe'
+  throw 'csc.exe failed to compile LordPenwrightKCCricket2027.exe'
 }
 
 if (-not [string]::IsNullOrWhiteSpace($WebView2Sdk)) {

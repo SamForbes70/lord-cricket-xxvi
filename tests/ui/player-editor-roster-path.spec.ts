@@ -44,7 +44,7 @@ test("an ability-edited set starts a T20 exhibition through the roster import pa
   await expect(page.getByTestId("edit-set-picker").getByRole("button", { name: "Use its names only" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Your roster is ready" })).toHaveCount(0);
   await expect(page.getByTestId("setup-match-engine")).toHaveAttribute("data-engine", "calibrated-t20-03");
-  await expect(page.locator(".setup .squad").first()).toContainText("Edited Gloves");
+  await expect(page.getByTestId("setup-squad").first()).toContainText("Edited Gloves");
 
   await page.getByRole("button", { name: "Confirm XIs and start" }).click();
   await expect(page.getByTestId("scorestrip")).toBeVisible({ timeout: 30_000 });
@@ -77,7 +77,7 @@ test("an edited world saves, survives a reload and plays in an exhibition", asyn
   await page.getByRole("link", { name: /World editor/ }).click();
   const editor = page.getByTestId("world-editor");
   const message = page.getByTestId("world-editor-message");
-  await expect(page).toHaveTitle("World editor | Lord Cricket XXVI");
+  await expect(page).toHaveTitle("World editor | Lord Penwright KC Cricket 2027");
   const clubName = page.getByLabel("Club name");
   await expect(clubName).toHaveValue("Aster Harbour", { timeout: 30_000 });
 

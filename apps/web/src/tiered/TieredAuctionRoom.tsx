@@ -1,3 +1,5 @@
+import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
+import { scoreOfLine } from "../world/player-score.js";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useScenes } from "../scenes/scene-setting.js";
 import "../scenes/scenes.css";
@@ -131,6 +133,8 @@ export default function TieredAuctionRoom({ run, done }: { run: Decide; done: ()
         <section className="career-panel emphasis" aria-labelledby="tiered-auction-lot" data-testid="tiered-auction-lot">
           <h3 id="tiered-auction-lot">Lot {room.lotNumber} of {room.lotCount}: {lot.name}</h3>
           <p>{lot.roleText}{lot.age !== null && `, age ${lot.age}`}. Last club: {lot.lastClub}. Asking wage {money(lot.askingWageK)} a season.</p>
+          <p className="score-name"><ScoreBadge size="large" score={scoreOfLine(lot.roleText, lot.scouted)} /><PlayerRates sums={lot.figures?.sums} label={lot.figures?.label ?? "Club matches"} /></p>
+          <ScoreHelp scouted />
           <p data-testid="tiered-auction-scouted">Your scouts: {lot.scouted}.</p>
           {lot.character && <p data-testid="tiered-auction-character">Character: {lot.character}.</p>}
           <p data-testid="tiered-auction-estimate">Your scouts' role rating: {lot.yourEstimate ?? "none"}{lot.needed && ". Your squad needs this player"}.</p>

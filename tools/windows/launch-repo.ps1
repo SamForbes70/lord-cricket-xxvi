@@ -37,7 +37,7 @@ function Get-ServerHealth {
 function Stop-RunningServer {
   $health = Get-ServerHealth
   if (-not $health) {
-    Write-Host "No running Lord Cricket XXVI server found on port $Port."
+    Write-Host "No running Lord Penwright KC Cricket 2027 server found on port $Port."
     return $false
   }
   try {
@@ -48,7 +48,7 @@ function Stop-RunningServer {
       Stop-Process -Id ([int]$health.pid) -Force -ErrorAction SilentlyContinue
     }
   }
-  Write-Host "Stopped Lord Cricket XXVI server on $BaseUrl."
+  Write-Host "Stopped Lord Penwright KC Cricket 2027 server on $BaseUrl."
   return $true
 }
 
@@ -134,7 +134,7 @@ if ($BrowserOnly) {
 
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
 if (-not $nodeCmd) {
-  throw 'Node.js 22.12.0 or later is required to run from the source checkout. Install Node.js LTS from https://nodejs.org/ or use a packaged LordCricketXXVI build.'
+  throw 'Node.js 22.12.0 or later is required to run from the source checkout. Install Node.js LTS from https://nodejs.org/ or use a packaged Lord Penwright KC Cricket 2027 build.'
 }
 
 $nodeVerRaw = (& $nodeCmd.Source -p "process.versions.node").Trim()
@@ -159,7 +159,7 @@ try {
 
   $needsBuild = Test-BuildRequired
   if ($needsBuild) {
-    Write-Host 'Building Lord Cricket XXVI...'
+    Write-Host 'Building Lord Penwright KC Cricket 2027...'
     & $npmCmd.Source run build
     if ($LASTEXITCODE -ne 0) { throw 'npm run build failed.' }
   }
@@ -174,7 +174,7 @@ if ($running) {
     Write-Host 'Restarting existing server to serve updated build...'
     Stop-RunningServer | Out-Null
   } else {
-    Write-Host "Lord Cricket XXVI is already running at $BaseUrl - opening window."
+    Write-Host "Lord Penwright KC Cricket 2027 is already running at $BaseUrl - opening window."
     Open-GameWindow "$BaseUrl/#title"
     exit 0
   }
@@ -182,7 +182,7 @@ if ($running) {
 
 New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
 $env:PORT = "$Port"
-Write-Host "Starting Lord Cricket XXVI server on $BaseUrl..."
+Write-Host "Starting Lord Penwright KC Cricket 2027 server on $BaseUrl..."
 Start-Process -FilePath $nodeCmd.Source `
   -ArgumentList 'start.mjs' `
   -WorkingDirectory $RepoRoot `
@@ -205,5 +205,5 @@ if (-not $ready) {
 }
 
 Open-GameWindow "$BaseUrl/#title"
-Write-Host "Opened Lord Cricket XXVI at $BaseUrl."
-Write-Host "To stop the background server later, run tools\windows\Stop-Lord-Cricket.bat."
+Write-Host "Opened Lord Penwright KC Cricket 2027 at $BaseUrl."
+Write-Host "To stop the background server later, run tools\windows\Stop-Lord-Penwright-KC-Cricket.bat."

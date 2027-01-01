@@ -44,7 +44,7 @@ async function step(label, fn) {
   catch (e) { console.log("FAIL", label, e.message.split("\n")[0]); metrics.notCaptured.push({ name: label, error: String(e.message).split("\n")[0].slice(0, 300) }); }
 }
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** Headings in document order, as "h1 Lord Cricket XXVI". */
+/** Headings in document order, as "h1 Lord Penwright KC Cricket 2027". */
 const headings = (page) => page.evaluate(() => [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")]
   .filter((h) => h.getClientRects().length > 0)
   .map((h) => `${h.tagName.toLowerCase()} ${h.textContent.replace(/\s+/g, " ").trim().slice(0, 60)}`));

@@ -139,7 +139,7 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
 .clubhouse .clubhouse-faces li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px 8px 8px; border-radius: 8px; background-color: var(--club-surface-sunk); border-left: 3px solid var(--club-rule); min-width: 0; }
 .clubhouse .clubhouse-faces li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .clubhouse .clubhouse-faces li[data-note="UNAVAILABLE"], .clubhouse .clubhouse-faces li[data-note="FORM_DOWN"] { border-left-color: var(--club-bad); }
-.clubhouse .clubhouse-faces li[data-note="TIRED"], .clubhouse .clubhouse-faces li[data-note="CONTRACT"] { border-left-color: var(--club-accent); }
+.clubhouse .clubhouse-faces li[data-note="CONTRACT"] { border-left-color: var(--club-accent); }
 .clubhouse .clubhouse-faces li[data-note="MILESTONE"] { border-left-color: var(--club-accent-strong); }
 .clubhouse .clubhouse-faces li[data-note="FORM_UP"] { border-left-color: var(--club-good); }
 .career-shell .clubhouse .clubhouse-faces .player-link { font-size: 1em; text-align: left; overflow-wrap: anywhere; }
@@ -147,7 +147,7 @@ main.career-shell:not(.club-selection) > .career-nav-modes :is(button, a) { min-
 .clubhouse .clubhouse-faces small { font-size: 0.86em; line-height: 1.3; color: var(--club-text-muted); overflow-wrap: anywhere; }
 .clubhouse .clubhouse-faces small[data-kind="UNAVAILABLE"], .clubhouse .clubhouse-faces small[data-kind="FORM_DOWN"] { color: var(--club-bad); }
 .clubhouse .clubhouse-faces small[data-kind="FORM_UP"] { color: var(--club-good); }
-.clubhouse .clubhouse-faces small[data-kind="TIRED"], .clubhouse .clubhouse-faces small[data-kind="MILESTONE"] { color: var(--club-accent-strong); }
+.clubhouse .clubhouse-faces small[data-kind="MILESTONE"] { color: var(--club-accent-strong); }
 
 /* Match preparation: players to watch, the pitch and the optional briefing. */
 .career-shell .clubhouse .clubhouse-prep .pitch-inspection { max-width: none; margin: 0 0 10px; }

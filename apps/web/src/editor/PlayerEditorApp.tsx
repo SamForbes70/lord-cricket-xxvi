@@ -1,3 +1,4 @@
+import { PlayerScore } from "../world/ScoreBadge.js";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FormatSkills, PlayerEditMode, PlayerEditSetV1, WorldPack } from "@lcxxvi/contracts";
 import { FROZEN_WORLD_PINS } from "@lcxxvi/data";
@@ -402,6 +403,7 @@ export function PlayerEditorApp() {
             {list.map(p => (
               <li key={p.playerId}>
                 <button type="button" aria-current={p.playerId === player.playerId ? "true" : undefined} onClick={() => { chosenByHand.current = true; setSelectedId(p.playerId); setReplaceId(""); }}>
+                  <PlayerScore player={p} />
                   <span className="pe-player-name">{p.name}</span>
                   <small>{teamNames.get(teamOf(world, p.playerId)?.teamId ?? "") ?? "No squad"} · {ROLE_LABELS[p.role]} · {ageOf(p)}</small>
                   {editedIds.has(p.playerId) && <span className="pe-marker" title="Edited in this set">{createdIds.has(p.playerId) ? "Created" : "Edited"}</span>}
@@ -417,6 +419,7 @@ export function PlayerEditorApp() {
             <div>
               <h2 id="pe-player-heading" ref={heading} tabIndex={-1}>{player.name} {editedIds.has(player.playerId) && <span className="pe-marker">{isCreated ? "Created" : "Edited"}</span>}</h2>
               <p className="muted">Player id <code>{player.playerId}</code> (never changes) · {team?.name ?? "No squad"} · {ROLE_LABELS[player.role]} · age {ageOf(player)} in {PLAYER_EDIT_REALISM_AGE_REFERENCE_YEAR}</p>
+              <p className="score-name">{(["T20", "ODI", "RED_BALL"] as const).map((f) => <PlayerScore key={f} player={player} format={f} />)}</p>
             </div>
           </div>
           <div className="action-row">

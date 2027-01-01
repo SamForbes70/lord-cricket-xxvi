@@ -24,7 +24,7 @@ test("edited standalone exhibitions survive reload and import in every format", 
       await page.getByRole("button", { name: "Use for new exhibition" }).click();
     }
     await expect(page.getByLabel("Your team").locator("option:checked")).toHaveText("Harbour XI");
-    await expect(page.locator(".player-choice").filter({ hasText: "Rhea Harbour" }).first()).toBeVisible();
+    await expect(page.getByTestId("setup-squad").locator("li").filter({ hasText: "Rhea Harbour" }).first()).toBeVisible();
     await page.getByLabel("Format", { exact: true }).selectOption(format);
     await page.getByRole("button", { name: "Confirm XIs and start" }).click();
     const scoreboard = page.getByTestId("scorestrip");
