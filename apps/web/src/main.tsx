@@ -3129,6 +3129,8 @@ function Setup({
             focusTeamId={teams[0].teamId}
           />
         )}
+        {/* The button comes with the lists: one that is there first moves when they arrive, and a press on it is lost. */}
+        <React.Suspense fallback={<p role="status">Loading the squads...</p>}>
         <div className="team-grid">
           {teams.map((s, index) => {
             const t = catalog.teams.find((t) => t.id === s.teamId)!;
@@ -3156,7 +3158,7 @@ function Setup({
                 <h3>
                   Playing XI <span>{s.playerIds.length}/11</span>
                 </h3>
-                <React.Suspense fallback={<p role="status">Loading the squad...</p>}><SetupSquad squad={t} selection={s} other={teams[1 - index]!} groundId={ground} world={world} format={format} modelId={exhibitionModel(format, rosterStaged)} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} /></React.Suspense>
+                <SetupSquad squad={t} selection={s} other={teams[1 - index]!} groundId={ground} world={world} format={format} modelId={exhibitionModel(format, rosterStaged)} editable={editable} label={`side ${index + 1}`} onChange={(playerIds) => update(index, { ...s, playerIds })} />
                 <div className="roles">
                   <label>
                     Captain, side {index + 1}
@@ -3218,6 +3220,7 @@ function Setup({
         >
           Confirm XIs and start
         </button>
+        </React.Suspense>
         <div id="setup-reasons" role="status">
           {reasons.map((r) => (
             <p key={r}>{r}</p>
