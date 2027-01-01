@@ -19,7 +19,7 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 const json = <T>(path: string) => JSON.parse(read(path).toString("utf8")) as T;
 type Named = { playerId: string; name: string };
 const world = json<{ players: Named[]; teams: { teamId: string; name: string }[] }>("packages/data/worlds/fictional-tiers-24-01.json");
-const layer = json<{ players: Named[]; clubs: { teamId: string; name: string }[]; createdNames: { given: string[]; family: string[] }[] }>("packages/data/worlds/australian-indian-names-24-02.json");
+const layer = json<{ players: Named[]; clubs: { teamId: string; name: string }[]; createdNames: { given: string[]; family: string[] }[] }>("packages/data/worlds/australian-indian-names-24-03.json");
 const { stars, guests, cast } = TIERED_FEATURED_PACK_V3;
 /** The seed the runtime gives a career with the id below, which alone places the three guests and the thirteen. The career's stored reference must say the same. */
 const SEED = "lcxxvi-tiered-layerseason01";
@@ -64,7 +64,7 @@ describe("a season with the default names", () => {
     const store = new MemoryTieredWorldStore();
     const runtime = createTieredRuntime({
       worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: json("packages/data/worlds/fictional-tiers-24-01.manifest.json"),
-      nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async () => new Uint8Array(read("packages/data/worlds/australian-indian-names-24-02.json")),
+      nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
       abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
       store, ownerId: "layer-season", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "layerseason01",
       turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
@@ -98,7 +98,8 @@ describe("a season with the default names", () => {
     expect(new Set(placed.map((p) => p.playerId)).size).toBe(6 + 3 + 13);
     // Every one of them was on a screen in the season, each under their own name (`wrong` holds a name to its id).
     expect(placed.filter((p) => shown.get(p.playerId) !== featuredName.get(p.featuredId))).toEqual([]);
-    expect([...shown].filter(([id, name]) => [...featuredName.values()].includes(name) && !placed.some((p) => p.playerId === id))).toEqual([]);
+    // Exactly one name is shown twice: Brighton's Julian Penwright (owner request 22) is another man than the star at Hobart.
+    expect([...shown].filter(([id, name]) => [...featuredName.values()].includes(name) && !placed.some((p) => p.playerId === id))).toEqual([["p465", "Julian Penwright"]]);
   });
 
   it("shows the listed name of every player and club that has one, in the auction and everywhere else", () => {

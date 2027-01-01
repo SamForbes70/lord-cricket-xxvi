@@ -15093,6 +15093,24 @@
                     "nameLayerCanonicalSha256"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "nameLayerId": {
+                      "type": "string",
+                      "const": "australian-indian-names-24-03"
+                    },
+                    "nameLayerCanonicalSha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "nameLayerId",
+                    "nameLayerCanonicalSha256"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             },

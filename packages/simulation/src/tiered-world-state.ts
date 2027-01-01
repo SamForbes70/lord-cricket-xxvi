@@ -66,13 +66,13 @@ import {
   type PersistentWorldStateV27, type PersistentWorldStateV27MatchDay, type TieredSeasonProgressV4Record, type TieredSeasonStateV4,
   PERSISTENT_WORLD_STATE_V25_MATCH_DAY_VERSION, PERSISTENT_WORLD_STATE_V25_VERSION, PersistentWorldStateV25CoreSchema, PersistentWorldStateV25MatchDayCoreSchema,
   PersistentWorldStateV25Schema, type PersistentWorldStateV25, type PersistentWorldStateV25MatchDay, type TieredAbilitiesRef, type TieredFeaturedPlayersRefV2, type TieredFeaturedPlayersRefV3,
-  PersistentWorldStateV22Schema, type PersistentWorldStateV22, type PersistentWorldStateV22MatchDay, type TieredAnyNameLayerRef, type TieredFeaturedPlayersRef,
+  PersistentWorldStateV22Schema, type PersistentWorldStateV22, type PersistentWorldStateV22MatchDay, type TieredV27NameLayerRef, type TieredFeaturedPlayersRef,
 } from "@lcxxvi/contracts/tiered";
 import {
   checkTieredPressRecordSeal, sealTieredPressRecord, tieredPressOfficerAnswers, tieredPressRecordEntry, type TieredPressConferenceQuestions,
   type TieredPressLogEntry, type TieredPressOfficer, type TieredPressSeason, type TieredPressSeasonCounts, type TieredPressSeasonSetup,
 } from "./tiered-press.js";
-import { tieredNameLayerRef, tieredNameLayerV2Ref } from "./tiered-name-layer.js";
+import { tieredNameLayerRef, tieredNameLayerV2Ref, tieredNameLayerV3Ref } from "./tiered-name-layer.js";
 import { assertTieredFeaturedPlayers, tieredFeaturedCeilings, tieredFeaturedContractSeasons, tieredFeaturedNames, withTieredFeaturedPlayers } from "./tiered-featured-players.js";
 import { assertTieredAbilities, tieredAbilitiesNames, tieredSelectionPositions, withTieredAbilities } from "./tiered-abilities.js";
 import type { TieredSelectionPositions } from "./tiered-selection-v4.js";
@@ -671,7 +671,7 @@ export type TieredOpeningCoreInput = Omit<PersistentWorldStateV8Lifecycle3Core, 
   /** Stage 8A: world state V15 only (and V16); stage 8B: morale state V2 in V17; stage 8C: morale state V3 in V18. */
   morale?: TieredMoraleState;
   /** The optional name layer: world state V16 only; stage 8B: V17 too, the layer or null. */
-  nameLayer?: TieredAnyNameLayerRef | null;
+  nameLayer?: TieredV27NameLayerRef | null;
   /** World state V22 and later only: the star players the career started with, or null (V25 and V26: from the second pack; V27: from the third). */
   featuredPlayers?: TieredFeaturedPlayersRef | TieredFeaturedPlayersRefV2 | TieredFeaturedPlayersRefV3 | null;
   /** World state V25 and V26 only: the abilities list the career started with, or null. */
@@ -714,11 +714,11 @@ export function sealTieredOpeningState(core: TieredOpeningCoreInput): TieredOpen
     const v24 = core.worldStateVersion === PERSISTENT_WORLD_STATE_V24_VERSION;
     const v22 = (v27 ? PersistentWorldStateV27CoreSchema : v26 ? PersistentWorldStateV26CoreSchema : v25 ? PersistentWorldStateV25CoreSchema : v24 ? PersistentWorldStateV24CoreSchema : PersistentWorldStateV22CoreSchema).parse(core);
     const layerRef = v22.nameLayer === null ? null : canonicalJson(v22.nameLayer);
-    assertWorld(layerRef === null || layerRef === canonicalJson(tieredNameLayerRef()) || layerRef === canonicalJson(tieredNameLayerV2Ref()), "NAME_LAYER_NOT_PINNED");
+    assertWorld(layerRef === null || layerRef === canonicalJson(tieredNameLayerRef()) || layerRef === canonicalJson(tieredNameLayerV2Ref()) || (v27 && layerRef === canonicalJson(tieredNameLayerV3Ref())), "NAME_LAYER_NOT_PINNED");
     if (v22.worldStateVersion === PERSISTENT_WORLD_STATE_V25_VERSION || v22.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION || v22.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION) {
       assertTieredAbilities(v22.abilities, v22.featuredPlayers);
       // The altered names and the abilities come together: neither is of any use without the other.
-      assertWorld((v22.abilities === null) === (layerRef !== canonicalJson(tieredNameLayerV2Ref())), "ABILITIES_NEED_THE_DEFAULT_NAMES");
+      assertWorld((v22.abilities === null) === (layerRef !== canonicalJson(tieredNameLayerV2Ref()) && layerRef !== canonicalJson(tieredNameLayerV3Ref())), "ABILITIES_NEED_THE_DEFAULT_NAMES");
     } else assertTieredFeaturedPlayers(v22.featuredPlayers);
     tieredWeatherConfigOf(v22.weather);
     assertWorldEditLifecycle(v22.worldIdentity, v22.lifecycle);
@@ -889,7 +889,7 @@ export function tieredSaveOwnNames(state: TieredCareerSaveState): ReadonlyMap<st
  * Whether a save's career shows the optional name layer (world state V16, or V17 with a layer), and the layer it names;
  * null otherwise.
  */
-export function tieredSaveNameLayer(state: TieredCareerSaveState): TieredAnyNameLayerRef | null {
+export function tieredSaveNameLayer(state: TieredCareerSaveState): TieredV27NameLayerRef | null {
   const opening = openingOfTieredSave(state);
   return opening.worldStateVersion === PERSISTENT_WORLD_STATE_V16_VERSION || hasTraits(opening) ? opening.nameLayer : null;
 }
@@ -1063,12 +1063,12 @@ export type NewTieredCareerInput = Readonly<{
    * Stage 7A: V11 adds scouted estimates (every club starts at the cheapest level, nothing seen).
    */
   worldStateVersion?: TieredOpeningState["worldStateVersion"];
-  /** Stage 8B: a V17 career with the pinned name layer (otherwise its `nameLayer` is null); stage 8C: V18 too. "V2" is the second layer (V22). */
-  nameLayer?: boolean | "V2";
+  /** Stage 8B: a V17 career with the pinned name layer (otherwise its `nameLayer` is null); stage 8C: V18 too. "V2" is the second layer (V22), "V3" the third (V27). */
+  nameLayer?: boolean | "V2" | "V3";
   /** World state V22 and V24 only: whether the star players take their places in the starting world. */
   featuredPlayers?: boolean;
   /**
-   * World state V25 with the default names (`nameLayer` "V2") only, and needed there: the abilities list's rows
+   * World state V25 with the default names (`nameLayer` "V2", or "V3" in V27) only, and needed there: the abilities list's rows
    * (`verifyTieredAbilitiesBytes`). The starting players take them, with the star players and the career's three guests.
    */
   abilities?: ReadonlyMap<string, TieredPlayerAbilities>;
@@ -1096,8 +1096,9 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
   // World state V27 is a V26 career on the new bowling model, with reviews, moments and the third star pack.
   const v27 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V27_VERSION;
   const v25 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V25_VERSION || input.worldStateVersion === PERSISTENT_WORLD_STATE_V26_VERSION || v27;
-  assertWorld(v25 ? !input.featuredPlayers && (input.abilities !== undefined) === (input.nameLayer === "V2") : input.abilities === undefined, "ABILITIES_WITH_THE_DEFAULT_NAMES_IN_WORLD_STATE_V25");
+  assertWorld(v25 ? !input.featuredPlayers && (input.abilities !== undefined) === (input.nameLayer === "V2" || input.nameLayer === "V3") : input.abilities === undefined, "ABILITIES_WITH_THE_DEFAULT_NAMES_IN_WORLD_STATE_V25");
   assertWorld(v22 || (input.nameLayer !== "V2" && !input.featuredPlayers), "NAMES_V2_ONLY_FOR_WORLD_STATE_V22");
+  assertWorld(v27 || input.nameLayer !== "V3", "NAMES_V3_ONLY_FOR_WORLD_STATE_V27");
   const v21 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V21_VERSION || v22;
   const v20 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V20_VERSION || v21;
   const v19 = input.worldStateVersion === PERSISTENT_WORLD_STATE_V19_VERSION || v20;
@@ -1167,7 +1168,7 @@ export function createNewTieredWorldState(input: NewTieredCareerInput): NewTiere
     // The optional name layer: a V16 career is a V15 career that keeps a reference to the pinned layer.
     ...(v16 ? { nameLayer: tieredNameLayerRef() } : {}),
     // Stage 8B: a V17 career keeps the layer reference or null.
-    ...(v17 ? { nameLayer: input.nameLayer === "V2" ? tieredNameLayerV2Ref() : input.nameLayer ? tieredNameLayerRef() : null } : {}),
+    ...(v17 ? { nameLayer: input.nameLayer === "V3" ? tieredNameLayerV3Ref() : input.nameLayer === "V2" ? tieredNameLayerV2Ref() : input.nameLayer ? tieredNameLayerRef() : null } : {}),
     ...(v20 ? { weather: TIERED_WEATHER_REF_V1 } : {}),
     ...(v21 ? { userOrder: null } : {}),
     ...(v22 ? { featuredPlayers: (v25 ? likeness?.featuredPlayers : featured?.ref) ?? null } : {}),

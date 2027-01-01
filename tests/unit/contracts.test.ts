@@ -389,7 +389,10 @@ it("every generated schema file is there: the count and the names each stage add
   expect(files).toContain("TieredFeaturedPlayersRefV3Schema.json");
   // How tired a player starts a match (items 407 and 422), held only by the roster match request V4. 879 + 1 = 880.
   expect(files).toContain("StartingTirednessSchema.json");
-  expect(files.length).toBe(880);
+  // The third name layer (owner request 22) adds 5: the layer, its club and player rows, its reference and the union of the three
+  // references. Only world state V27's files change, and it has not been released. 880 + 5 = 885.
+  for (const name of ["TieredNameLayerV3Schema.json", "TieredNameLayerRefV3Schema.json", "TieredV27NameLayerRefSchema.json"]) expect(files).toContain(name);
+  expect(files.length).toBe(885);
   for (const name of ["DirectiveJournalV3Schema.json", "ODIDirectiveSheetSchema.json", "EveryDirectiveJournalSchema.json"]) expect(files).toContain(name);
   for (const name of ["TieredWeatherConfigSchema.json", "T20TierMatchCompletionV3Schema.json", "TieredSeasonProgressV3Schema.json", "TieredSeasonStateV3Schema.json", "CompletedTieredSeasonRecordV3Schema.json", "PersistentWorldStateV20Schema.json", "PersistentWorldStateV20MatchDayStoredSchema.json", "TieredStoredOpeningV11Schema.json", "PersistentWorldPortableV21ManifestSchema.json"]) expect(files).toContain(name);
   for (const name of ["WorldEditSetV1Schema.json", "PersistentWorldIdentityV3Schema.json", "FictionalPlayerLifecycleModelV2Schema.json", "PlayerLifecycleStateV4Schema.json", "PersistentWorldStateV19Schema.json", "PersistentWorldStateV19MatchDayStoredSchema.json", "TieredStoredOpeningV10Schema.json", "PersistentWorldPortableV20ManifestSchema.json"]) expect(files).toContain(name);

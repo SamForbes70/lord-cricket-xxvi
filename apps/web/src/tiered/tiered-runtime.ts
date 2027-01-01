@@ -80,14 +80,14 @@
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredAnyNameLayerRef, TIERED_NAME_LAYER_V2_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredNameLayerV3, type TieredV27NameLayerRef, TIERED_NAME_LAYER_ID, TIERED_NAME_LAYER_V3_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
 } from "@lcxxvi/contracts/tiered";
 import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletionV4, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
-import { T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS } from "@lcxxvi/data/tiered";
+import { BRIGHTON_HISTORY, BRIGHTON_NAME, T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS, adultOn, isBrightonRedhead } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
 } from "@lcxxvi/persistence/tiered";
@@ -96,8 +96,8 @@ import {
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup, type TieredUserOrder,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
-  tieredCreatedPlayerNames, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerV2Ref, verifyTieredNameLayerV2Bytes,
-  tieredNameLayerRef, tieredSaveNameLayer, verifyTieredNameLayerBytes, migrateTieredWorldStateV15OrV16ToV17,
+  tieredCreatedPlayerNames, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerRefOf, verifyAnyTieredNameLayerBytes, type TieredUserMatchSetup,
+  tieredSaveNameLayer, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
   assertTieredRecordWashouts, assertTieredSaveWashouts, migrateTieredWorldStateV18ToV19, migrateTieredWorldStateV19ToV20, tieredUserMatchWashedOut,
   fillTieredUserOrder, prepareTieredUserLineUp, migrateTieredWorldStateV20ToV21, tieredSaveClubCaptain, tieredSaveHasMorale, tieredSaveHasTargets, tieredSaveHasUserOrder, tieredSaveUserOrder, type TieredWashedOutStart,
@@ -134,7 +134,7 @@ export const tieredAuctionProgressKey = (saveId: string) => `tieredAuctionProgre
 export const tieredRenewalProgressKey = (saveId: string) => `tieredRenewalProgress:${saveId}`;
 
 /** The name layers a career may name. */
-export type TieredNameLayerId = TieredAnyNameLayerRef["nameLayerId"];
+export type TieredNameLayerId = TieredV27NameLayerRef["nameLayerId"];
 const NAMES_NOT_LOADED = "The names of real clubs and players could not be loaded.";
 
 /**
@@ -215,6 +215,8 @@ export type NameLayerView = {
   note: string;
   club: { listedClubId: string; competition: string; gender: string; groundName: string; listedCaptain: string; listedCaptainInSquad: boolean };
   players: ListedPlayerView[];
+  /** Owner request 22: a few lines of the real club's history, for Brighton Dads and Lads. */
+  history?: readonly string[];
 };
 
 export type TieredView = {
@@ -363,9 +365,9 @@ export function createTieredRuntime(input: {
    * The name layer a career names (world states V16 to V21: the first; V22 and later: either), verified against its pins and the
    * world the first time it is needed. Names are swapped only in copies made for the screens (`shown`); the saved state,
    * the simulation and every hash keep the generated names. The first layer names only the starting players. With the
-   * second, a player made during the career has an ordinary name too (`tieredCreatedPlayerNames`).
+   * others, a player made during the career has an ordinary name too (`tieredCreatedPlayerNames`).
    */
-  type LayerData = TieredNameLayerV1 | TieredNameLayerV2;
+  type LayerData = TieredNameLayerV1 | TieredNameLayerV2 | TieredNameLayerV3;
   type Layer = {
     data: LayerData; players: ReadonlyMap<string, string>; teams: ReadonlyMap<string, string>; grounds: ReadonlyMap<string, string>;
     /** Names the career's edit set gives, which no player made later may repeat. */
@@ -378,12 +380,12 @@ export function createTieredRuntime(input: {
   let careerLayer: Layer | null = null;
   let layer: Layer | null = null;
   let layerKey = "";
-  async function loadLayer(id: TieredNameLayerId = TIERED_NAME_LAYER_V2_ID): Promise<Layer> {
+  async function loadLayer(id: TieredNameLayerId = TIERED_NAME_LAYER_V3_ID): Promise<Layer> {
     const held = shippedLayers.get(id);
     if (held) return held;
     if (!input.nameLayerBytes) throw new Error(NAMES_NOT_LOADED);
     const bytes = await input.nameLayerBytes(id);
-    const data: LayerData = id === TIERED_NAME_LAYER_V2_ID ? verifyTieredNameLayerV2Bytes(bytes, world) : verifyTieredNameLayerBytes(bytes, world);
+    const data: LayerData = verifyAnyTieredNameLayerBytes(id, bytes, world);
     const loaded: Layer = {
       data, players: new Map(data.players.map((p) => [p.playerId, p.name])), teams: new Map(data.clubs.map((c) => [c.teamId, c.name])),
       grounds: new Map(data.clubs.map((c) => [c.groundId, c.groundName])), reserved: [], stars: new Set(),
@@ -432,7 +434,7 @@ export function createTieredRuntime(input: {
     const key = `${opening.careerId}:${opening.nationalityLedger.length}`;
     if (layer !== null && layerKey === key) return true;
     const own = tieredSaveOwnNames(saved);
-    const created = from.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
+    const created = from.data.nameLayerId !== TIERED_NAME_LAYER_ID
       ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...own.values()]) : [];
     layer = { ...from, players: new Map([...from.players, ...own, ...created]), stars: new Set(tieredFeaturedIds("featuredPlayers" in opening ? opening.featuredPlayers : null)) };
     layerKey = key;
@@ -475,7 +477,7 @@ export function createTieredRuntime(input: {
     }
     const ref = tieredSaveNameLayer(saved);
     if (!ref) return;
-    const pinned = ref.nameLayerId === TIERED_NAME_LAYER_V2_ID ? tieredNameLayerV2Ref() : tieredNameLayerRef();
+    const pinned = tieredNameLayerRefOf(ref.nameLayerId);
     if (ref.nameLayerCanonicalSha256 !== pinned.nameLayerCanonicalSha256) throw new Error("This career's names are not the ones this game holds.");
     openLayer(await loadLayer(ref.nameLayerId), set);
   }
@@ -555,6 +557,18 @@ export function createTieredRuntime(input: {
     return { ids, text };
   }
 
+  /** Owner request 22: what the lively commentary may say of Brighton in this match, by the names shown, the birth dates and the day. */
+  function brightonIn(setup: TieredUserMatchSetup): Pick<DisplayNames, "brighton"> {
+    if (layer?.data.nameLayerId !== TIERED_NAME_LAYER_V3_ID) return {};
+    const birthDates = new Map(setup.rosterPack.world.players.map((p) => [p.playerId, p.birthDate]));
+    const redheads = setup.selections.flatMap((s) => s.playerIds).flatMap((id) => {
+      const name = layer!.players.get(id), birthDate = birthDates.get(id);
+      return name !== undefined && birthDate !== undefined && isBrightonRedhead(name, birthDate) ? [{ id, name, adult: adultOn(birthDate, setup.matchDayDate) }] : [];
+    });
+    const club = setup.selections.some((s) => layer!.teams.get(s.teamId) === BRIGHTON_NAME);
+    return club || redheads.length > 0 ? { brighton: { club, redheads } } : {};
+  }
+
   function nameLayerView(saved: TieredCareerSaveState, clubId: string): NameLayerView | null {
     if (!usesLayer(saved) || !layer) return null;
     const club = layer.data.clubs.find((c) => c.teamId === clubId)!;
@@ -562,8 +576,9 @@ export function createTieredRuntime(input: {
     const stars = layer.stars;
     const byId = new Map(layer.data.players.filter((p) => !stars.has(p.playerId)).map((p) => [p.playerId, p]));
     return {
-      note: layer.data.nameLayerId === TIERED_NAME_LAYER_V2_ID
-        ? `Altered names of real Australian and Indian Premier League clubs and players, not fictional. ${tieredSavePositions(saved) ? "Roles, bowling types and ratings are chosen to suit each name. They and the results" : "Ratings, roles and results"} are the game's own.`
+      ...(layer.teams.get(clubId) === BRIGHTON_NAME ? { history: BRIGHTON_HISTORY } : {}),
+      note: layer.data.nameLayerId !== TIERED_NAME_LAYER_ID
+        ? `Altered names of real Australian and Indian Premier League clubs and players, not fictional. ${layer.data.nameLayerId === TIERED_NAME_LAYER_V3_ID ? `${BRIGHTON_NAME} and its players have their own names. ` : ""}${tieredSavePositions(saved) ? "Roles, bowling types and ratings are chosen to suit each name. They and the results" : "Ratings, roles and results"} are the game's own.`
         : "Australian domestic names: altered names of real clubs and players, not fictional. Ratings, roles and results are the game's own.",
       club: {
         listedClubId: club.listedClubId, competition: club.competition, gender: club.gender, groundName: club.groundName, listedCaptain: club.listedCaptain,
@@ -1070,7 +1085,7 @@ export function createTieredRuntime(input: {
 
     /**
      * Starts a new career with the club: a world state V27 career (the newest match engine with reviews, moments and tiredness; the better chasing captain in internationals and in the club matches the computer plays; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
-     * press; stage 8B, traits). With `names` "DEFAULT" it keeps the second name layer's reference, is shown with it, and
+     * press; stage 8B, traits). With `names` "DEFAULT" it keeps the third name layer's reference, is shown with it, and
      * has the abilities list, the six star players, the three guests and the thirteen named cricketers (owner items 242 to 248, 272, 310, 311 and 423); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
      */
@@ -1084,7 +1099,7 @@ export function createTieredRuntime(input: {
       const abilities = withLayer ? verifyTieredAbilitiesBytes(await input.abilitiesBytes!(), world) : null;
       const created = createNewTieredWorldState({
         worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V27_VERSION, ...(abilities ? { nameLayer: "V2", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldStateVersion: PERSISTENT_WORLD_STATE_V27_VERSION, ...(abilities ? { nameLayer: "V3", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
@@ -1166,7 +1181,7 @@ export function createTieredRuntime(input: {
       const sides = new Set(setup.selections.map((s) => s.teamId));
       const inMatch = new Set(setup.rosterPack.world.teams.filter((t) => sides.has(t.teamId)).flatMap((t) => t.squadIds));
       for (const s of setup.selections) for (const id of s.playerIds) inMatch.add(id);
-      const displayNames = usesLayer(saved) ? displayNamesOf(setup.rosterPack.world, inMatch) : null;
+      const displayNames = usesLayer(saved) ? { ...displayNamesOf(setup.rosterPack.world, inMatch), ...brightonIn(setup) } : null;
       return { launch, scouted, displayNames, orders: { suggested: computer.playerIds, remembered: start.remembered ? start.eleven.playerIds : null } };
     },
 

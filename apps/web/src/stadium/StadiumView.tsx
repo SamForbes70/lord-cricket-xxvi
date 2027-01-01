@@ -49,7 +49,7 @@ export function castFor(p: Pick<StadiumProps, "format" | "batting" | "bowling" |
     const club = as === "BATTER" ? p.batting : p.bowling, kit = kits.get(club.teamId)!, look = portraitSpec(id ?? as, as === "KEEPER" ? "KEEPER" : as === "BOWLER" ? "BOWLER" : "BATTER", club.colours ?? []), r = seeded(id ?? as);
     const dark = kit.which === "alternate" ? kit.palette.deep : kit.dark, padded = as === "BATTER" || as === "KEEPER";
     const made: Dress = {
-      shirt: whites ? "#f3f1e8" : kit.base, sleeve: whites ? "#ebe9df" : kit.second === kit.base ? kit.light : kit.second, trousers: whites ? "#efede3" : dark, cap: whites ? kit.palette.main : dark, peak: kit.palette.night,
+      shirt: whites ? "#f3f1e8" : kit.base, sleeve: whites ? "#ebe9df" : kit.second === kit.base ? kit.light : kit.second, trousers: whites ? "#efede3" : dark, cap: kit.cap?.base ?? (whites ? kit.palette.main : dark), peak: kit.cap?.peak ?? kit.palette.night,
       ink: whites ? kit.palette.deep : kit.ink, collar: kit.accent, skin: look.skin, hair: look.hair, hat: as === "BATTER" || as === "KEEPER" ? "helmet" : r() < 0.3 ? "sunhat" : "cap",
       pads: padded ? "#f4f7f8" : null, gloves: as === "BATTER" ? "#f4f7f8" : as === "KEEPER" ? (whites ? "#d9a441" : kit.accent) : null, long: whites && r() < 0.5, kit: whites ? null : kit,
       number: id ? shirtNumber(id) : null, tall: 0.96 + r() * 0.09, broad: 0.95 + r() * 0.16,

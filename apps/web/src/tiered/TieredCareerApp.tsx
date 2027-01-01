@@ -844,6 +844,7 @@ export function TieredCareerApp() {
               <dt>Listed captain (club list only)</dt>
               <dd data-testid="tiered-listed-captain">{v.nameLayer.club.listedCaptain}. For information only: this is not the game's captain{v.nameLayer.club.listedCaptainInSquad ? "" : ", and is not in this squad"}.{v.morale ? " The game's captain is shown under Morale." : ""}</dd>
             </dl>
+            {v.nameLayer.history && <div data-testid="tiered-club-history"><h4>Club history</h4><ul>{v.nameLayer.history.map((line) => <li key={line}>{line}</li>)}</ul></div>}
             <div className="table-wrap">
               <table className="data-table" data-testid="tiered-listed-players">
                 <caption>Starting players' list details</caption>
@@ -1135,7 +1136,7 @@ export function TieredCareerApp() {
             <legend>Names</legend>
             <label><input type="checkbox" checked={realNames} disabled={busy} data-testid="tiered-names-default" onChange={(e) => void chooseNames(e.target.checked)} /> Use altered names of real clubs and players</label>
             <p data-testid="tiered-names-note">{realNames
-              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. The names change nothing in a match. Six star players also start in tier 1: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Julian Penwright (Hobart), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors)."
+              ? "Big Bash League, Indian Premier League and state clubs, with club and player names changed a little, so not fictional. Brighton Dads and Lads, in tier 3, have their own names. The names change nothing in a match. Six star players also start in tier 1: Paul Bracewell (Adelaide), Sam Forbes (Brisbane), Julian Penwright (Hobart), Alex Forbes (Melbourne Starrs), Lachlan Stuart (Perth) and Wade Taylor (Sydney Sixors)."
               : "Every club and player has an invented name, and there are no star players."} Saved careers keep the names they were started with.</p>
           </fieldset>
           <fieldset data-testid="tiered-world">

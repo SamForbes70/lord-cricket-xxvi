@@ -1,3 +1,5 @@
+import type { BrightonTalk } from "@lcxxvi/projections/colour";
+
 /**
  * A name layer at display time (owner decisions of 17 December 2026; owner items 242 to 248). A career with one keeps the
  * generated world's names in its save, its roster packs and the match worker, so every hash stays as it is; what the
@@ -10,7 +12,11 @@
  *
  * Objects that are not plain (array buffers, typed arrays) and the keys in `skip` are passed through unchanged.
  */
-export type DisplayNames = { ids: Readonly<Record<string, string>>; text: Readonly<Record<string, string>> };
+export type DisplayNames = {
+  ids: Readonly<Record<string, string>>; text: Readonly<Record<string, string>>;
+  /** Owner request 22: who in the match the Brighton lines of the lively commentary may be about; absent when nobody and not the club. */
+  brighton?: BrightonTalk;
+};
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -44,6 +50,11 @@ type LeftNames = DisplayNames & { matchGameId: string };
 /** The same, for as long as the page stays open: enough to play the match when the browser keeps nothing for the site. */
 let held: LeftNames | null = null;
 
+function isBrightonTalk(x: unknown): x is BrightonTalk {
+  const talk = x as BrightonTalk | undefined;
+  return typeof talk?.club === "boolean" && Array.isArray(talk.redheads) && talk.redheads.every((r) => typeof r?.id === "string" && typeof r.name === "string" && typeof r.adult === "boolean");
+}
+
 /** The display names left for the last three-tier match opened, or null. */
 export function readLeftDisplayNames(): LeftNames | null {
   if (held) return held;
@@ -51,7 +62,7 @@ export function readLeftDisplayNames(): LeftNames | null {
     const raw = localStorage.getItem(TIERED_DISPLAY_NAMES_KEY);
     const parsed = raw ? (JSON.parse(raw) as Partial<LeftNames>) : null;
     return parsed && typeof parsed.matchGameId === "string" && typeof parsed.ids === "object" && parsed.ids !== null && typeof parsed.text === "object" && parsed.text !== null
-      ? { matchGameId: parsed.matchGameId, ids: parsed.ids, text: parsed.text } : null;
+      ? { matchGameId: parsed.matchGameId, ids: parsed.ids, text: parsed.text, ...(isBrightonTalk(parsed.brighton) ? { brighton: parsed.brighton } : {}) } : null;
   } catch {
     return null;
   }
@@ -60,7 +71,7 @@ export function readLeftDisplayNames(): LeftNames | null {
 /** The display names left for the match `matchGameId`, or null (no layer or another match). */
 export function readMatchDisplayNames(matchGameId: string | undefined): DisplayNames | null {
   const left = readLeftDisplayNames();
-  return left && left.matchGameId === matchGameId ? { ids: left.ids, text: left.text } : null;
+  return left && left.matchGameId === matchGameId ? { ids: left.ids, text: left.text, ...(left.brighton ? { brighton: left.brighton } : {}) } : null;
 }
 
 /** Keeps a match's display names (or clears them when the match has none). */

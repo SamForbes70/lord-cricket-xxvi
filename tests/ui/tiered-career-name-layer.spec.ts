@@ -13,7 +13,7 @@ import { inEveryMatchTab } from "../helpers/match-tabs.js";
  * every name is an invented one.
  */
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url));
-const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-02.json").toString("utf8")) as {
+const layer = JSON.parse(read("packages/data/worlds/australian-indian-names-24-03.json").toString("utf8")) as {
   clubs: { teamId: string; name: string; competition: string; listedClubId: string; listedCaptain: string }[];
   players: { playerId: string; name: string; listedPlayerId: string }[];
 };

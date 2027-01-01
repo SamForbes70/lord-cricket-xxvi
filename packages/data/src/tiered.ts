@@ -9,6 +9,7 @@ export * from "./tiered-economy.js";
 export * from "./tiered-scouting.js";
 export * from "./tiered-auction.js";
 export * from "./tiered-name-layer.js";
+export * from "./tiered-brighton.js";
 export * from "./tiered-featured-players.js";
 export * from "./tiered-featured-players-v2.js";
 export * from "./tiered-featured-players-v3.js";

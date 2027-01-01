@@ -3,6 +3,7 @@ import worldManifest from "../../../../packages/data/worlds/fictional-tiers-24-0
 import nationsText from "../../../../packages/data/worlds/fictional-nations-08-01.json?raw";
 import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-names-24-01.json?url";
 import nameLayerV2Url from "../../../../packages/data/worlds/australian-indian-names-24-02.json?url";
+import nameLayerV3Url from "../../../../packages/data/worlds/australian-indian-names-24-03.json?url";
 import abilitiesUrl from "../../../../packages/data/worlds/namesake-abilities-24-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
@@ -117,7 +118,7 @@ async function getRuntime(): Promise<TieredRuntime> {
     now: () => Date.now(), isoNow: () => new Date().toISOString(), newId: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),
     turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
     nameLayerBytes: async (id) => {
-      const layerResponse = await fetch(id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
+      const layerResponse = await fetch(id === "australian-indian-names-24-03" ? nameLayerV3Url : id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
       if (!layerResponse.ok) throw new Error("The names of real clubs and players could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
     },

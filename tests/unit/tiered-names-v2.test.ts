@@ -16,7 +16,7 @@ import { TIERED_ABILITIES, TIERED_FEATURED_PACK, TIERED_FEATURED_PACK_CANONICAL_
 import { createStateHasher } from "@lcxxvi/simulation";
 import {
   assertTieredRecordWashouts, assertTieredSaveWashouts, createNewTieredWorldState, playTieredWorldToNextMatchDaySteps, sealTieredOpeningState, tieredCreatedPlayerNames, tieredFeaturedCeilings, tieredNameLayerV2Ref,
-  tieredCastPlaces, tieredGuestPlaces, tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
+  tieredCastPlaces, tieredGuestPlaces, tieredSaveNameLayer, verifyTieredNameLayerV2Bytes, verifyTieredNameLayerV3Bytes, verifyTieredWorldBytes, withTieredFeaturedPlayers, type TieredCareerSaveState,
 } from "@lcxxvi/simulation/tiered";
 import { MemoryTieredWorldStore, TieredWorldRepository, validateTieredWorldState } from "@lcxxvi/persistence/tiered";
 import { exportPortableCurrentStreamed, importPortableStreamed, portableArchiveVersion } from "@lcxxvi/persistence/tiered-portable";
@@ -207,12 +207,14 @@ describe("saving and exporting", () => {
 });
 
 describe("the career page's runtime", () => {
+  // A new career has the third layer: the second with Brighton Dads and Lads (tiered-brighton.test.ts).
+  const layer = verifyTieredNameLayerV3Bytes(new Uint8Array(read("packages/data/worlds/australian-indian-names-24-03.json")), world);
   const generated = new Map(world.players.map((p) => [p.playerId, p.name]));
   let id = 0;
   const store = new MemoryTieredWorldStore();
   const runtime = createTieredRuntime({
     worldBytes, manifest, nationBytes, store, ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `names${++id}`,
-    turn, nameLayerBytes: async () => layerBytes,
+    turn, nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
     abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
   });
 

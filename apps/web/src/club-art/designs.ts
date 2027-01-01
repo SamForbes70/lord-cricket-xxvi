@@ -117,6 +117,8 @@ const BY_NAME: Record<string, Row> = {
   "Royal Challengars Bengaluru": ["gauntlet", "heater", "saltire", "metal", "silver", "#f0b13a", "hoops", "wrap", 0.8, -2],
   "Sunrisors Hyderabad": ["pearl", "spade", "plain", "enamel", "gold", "#ff9b3d", "rays", "vee", 0.8, -2],
   "ACT Comits": ["planet", "badge", "night", "enamel", "gold", "#f58f4a", "fade", "stand", 0.8, -4],
+  // The third list's (owner request 22).
+  "Brighton Dads and Lads": ["lionunicorn", "heater", "quarters", "enamel", "gold", "#f2b632", "quarters", "polo", 0.84, -2],
   // The eight clubs of the main game to come.
   Clarence: ["lighthouse", "gothic", "split", "enamel", "gold", "#e2473f", "waves", "polo", 0.8, 4],
   Glenorchy: ["thistle", "swiss", "bend", "stitch", "silver", "#b06be8", "quarters", "vee", 0.8, 2],
@@ -140,6 +142,8 @@ const TRUE_COLOURS: Record<string, string> = {
   "Victorian Menn": "14285AF2F4F8", "Westurn Australia": "E8B52A17171A", "ACT Meteors W": "1F4FA0F2C230", "ACT Comits": "1F4FA0F2C230", "Austrailia A XI": "0B6B3FF4C430",
   "Chennai Super Kyngs": "F6C71A1F4C9A", "Delhi Capitols": "1D4FA8D9252F", "Punjab Kinges": "D41F2DD9DCE1", "Kolkata Knight Rydars": "45236FE0B24A",
   "Mumbai Indyans": "0E54A6E3BE5C", "Rajasthan Royels": "E73C8A20397D", "Royal Challengars Bengaluru": "C8181F161616", "Sunrisors Hyderabad": "F2661F17171A",
+  // From the real club's badge: red and royal blue, with its gold as the accent.
+  "Brighton Dads and Lads": "C9202B2146A6",
 };
 const pair = (hex: string): readonly string[] => [`#${hex.slice(0, 6)}`, `#${hex.slice(6, 12)}`];
 
@@ -151,6 +155,11 @@ function hash(text: string): number {
 const slot = (teamId: string) => {
   const n = Number(/^team-(\d+)$/.exec(teamId)?.[1] ?? 0);
   return n >= 1 && n <= BY_ID.length ? n - 1 : -1;
+};
+
+/** A club whose cap is not in its shirt's colours, as light, middle and dark cloth and the peak: Brighton's baggy pink. */
+export const CLUB_CAPS: Readonly<Record<string, { light: string; base: string; dark: string; peak: string }>> = {
+  "Brighton Dads and Lads": { light: "#ffc4de", base: "#f283b2", dark: "#a83c70", peak: "#e96aa0" },
 };
 
 export const NAMED_CLUBS: readonly string[] = Object.keys(BY_NAME);
