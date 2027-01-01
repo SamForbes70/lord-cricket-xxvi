@@ -116,7 +116,7 @@ const PACE_AND_SPIN = ["FAST", "MEDIUM", "OFF_SPIN", "LEG_SPIN", "SLOW_LEFT_ARM"
 export type HomeBasedRequest = Readonly<{ pack: NationPackV2; baseSeed: string; seasonNumber: number; calendarYear: number }>;
 
 /** The home-based players of one nation in a season, from the pack and the career's seed alone. */
-function homeBasedPlayersOf({ pack, baseSeed, seasonNumber, calendarYear }: HomeBasedRequest, nation: RealNation): Player[] {
+function homeBasedPlayersOf({ baseSeed, seasonNumber, calendarYear }: HomeBasedRequest, nation: RealNation): Player[] {
   const rule = HOME_BASED_RULE, firstYear = calendarYear - seasonNumber + 1;
   return rule.roles.map((role, slot): Player => {
     // Each place is held by one player after another: the next joins the year after the last has played his final season.
@@ -133,7 +133,7 @@ function homeBasedPlayersOf({ pack, baseSeed, seasonNumber, calendarYear }: Home
     let drawn = 0;
     const next = (sides: number) => draw(baseSeed, playerId, "player", drawn++) % sides;
     const birthYear = joined - age, ageNow = calendarYear - birthYear;
-    const day = new Date(Date.UTC(birthYear, 0, 1 + next(365))).toISOString().slice(0, 10);
+    const day = addCalendarDays(`${birthYear}-01-01`, next(365));
     const batHand = next(4) === 0 ? "L" as const : "R" as const;
     const bowls = role === "BOWLER" || role === "ALLROUNDER";
     const bowlingStyle = bowls ? PACE_AND_SPIN[slot - rule.roles.indexOf("ALLROUNDER")]! : null;

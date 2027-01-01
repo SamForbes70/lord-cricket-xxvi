@@ -65,6 +65,7 @@ describe("a season with the default names", () => {
     const runtime = createTieredRuntime({
       worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: json("packages/data/worlds/fictional-tiers-24-01.manifest.json"),
       nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
+      realNationBytes: async () => new Uint8Array(read("packages/data/worlds/real-nations-08-01.json")),
       abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
       store, ownerId: "layer-season", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "layerseason01",
       turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),

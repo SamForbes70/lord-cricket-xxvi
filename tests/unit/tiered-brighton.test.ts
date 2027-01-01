@@ -120,7 +120,7 @@ describe("Brighton in the career page's runtime", () => {
     const runtime = createTieredRuntime({
       worldBytes: bytes("fictional-tiers-24-01"), manifest: JSON.parse(new TextDecoder().decode(bytes("fictional-tiers-24-01.manifest"))), nationBytes: bytes("fictional-nations-08-01"), store: new MemoryTieredWorldStore(),
       ownerId: "page", now: () => 3_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => `brighton${++id}`, turn: () => new Promise<void>((resolve) => { setTimeout(resolve, 0); }),
-      nameLayerBytes: async (layer) => bytes(layer), abilitiesBytes: async () => bytes("namesake-abilities-24-01"),
+      nameLayerBytes: async (layer) => bytes(layer), abilitiesBytes: async () => bytes("namesake-abilities-24-01"), realNationBytes: async () => bytes("real-nations-08-01"),
     });
     const view = await runtime.create("team-24", "DEFAULT");
     expect(view.nameLayer).toMatchObject({ history: BRIGHTON_HISTORY, club: { groundName: "Brighton Beach Oval", listedCaptain: "Chris Gianatti", listedCaptainInSquad: true } });

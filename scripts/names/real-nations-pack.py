@@ -20,13 +20,13 @@ SOURCE = {"published": "2026-05-05", "url": "https://www.icc-cricket.com/media-r
 # In the order of the ranking. Code in the layer, name, two plain colours, emblem, starting points, home level, venues on existing grounds.
 NATIONS = [
     ("IND", "India", ("#1F5FBF", "#F28C28"), "FEATHER", 1105, 67, []),
-    ("ENG", "England", ("#16335F", "#D8404A"), "OAK", 1075, 69, [("London", 1), ("Manchester", 4), ("Birmingham", 7)]),
+    ("ENG", "England", ("#16335F", "#D8404A"), "OAK", 1075, 66, [("London", 1), ("Manchester", 4), ("Birmingham", 7)]),
     ("AUS", "Australia", ("#F2C230", "#1E5B3A"), "SUN", 1045, 67, []),
-    ("NZ", "New Zealand", ("#1B1F24", "#9FC3CF"), "WAVE", 1015, 68, [("Auckland", 2), ("Wellington", 5), ("Christchurch", 8)]),
-    ("SA", "South Africa", ("#12714B", "#F4B41A"), "BAOBAB", 985, 68, [("Cape Town", 3), ("Durban", 6), ("Johannesburg", 17)]),
-    ("PAK", "Pakistan", ("#2C9C68", "#F4F7F2"), "PEAK", 955, 67, [("Karachi", 9), ("Lahore", 11), ("Rawalpindi", 13)]),
-    ("WI", "West Indies", ("#7A1F35", "#E8B04A"), "SHELL", 925, 66, [("Bridgetown", 18), ("Kingston", 20), ("Port of Spain", 22)]),
-    ("BAN", "Bangladesh", ("#0F6E63", "#E4572E"), "BOAT", 895, 65, [("Dhaka", 10), ("Chattogram", 12), ("Sylhet", 15)]),
+    ("NZ", "New Zealand", ("#1B1F24", "#9FC3CF"), "WAVE", 1015, 65, [("Auckland", 2), ("Wellington", 5), ("Christchurch", 8)]),
+    ("SA", "South Africa", ("#12714B", "#F4B41A"), "BAOBAB", 985, 63, [("Cape Town", 3), ("Durban", 6), ("Johannesburg", 17)]),
+    ("PAK", "Pakistan", ("#2C9C68", "#F4F7F2"), "PEAK", 955, 62, [("Karachi", 9), ("Lahore", 11), ("Rawalpindi", 13)]),
+    ("WI", "West Indies", ("#7A1F35", "#E8B04A"), "SHELL", 925, 61, [("Bridgetown", 18), ("Kingston", 20), ("Port of Spain", 22)]),
+    ("BAN", "Bangladesh", ("#0F6E63", "#E4572E"), "BOAT", 895, 60, [("Dhaka", 10), ("Chattogram", 12), ("Sylhet", 15)]),
 ]
 OUTSIDE = {"AFG": "Afghanistan", "SL": "Sri Lanka"}
 # The country of each competition's clubs: what a player with no country mark is taken to be.

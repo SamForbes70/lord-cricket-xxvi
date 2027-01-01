@@ -6,8 +6,8 @@ import { TIERED_WORLD_PINS } from "./world-pins.js";
 /** Trust anchor of the real nation pack (owner decisions 274 and 275): its bytes and canonical hash. Written by scripts/names/real-nations-pack.py. */
 export const REAL_NATION_PACK_PINS = Object.freeze({
   nationPackId: "real-nations-08-01",
-  fileSha256: "91bfb4538b8964fd4ff2ece3a6245a6def0f0dbf55fd610faa7b98344cb9e84a",
-  canonicalSha256: "89c9dd852abddfaef6bf30bb26126d50219cdecf8b96dfe4d062914646e2cb92",
+  fileSha256: "801ad31428d98e1b2dcc015003d21fda99b65ccb51bdb741968043e4492f79ef",
+  canonicalSha256: "30587933a49eba21fe4d27538dafefbe37726a588118946a1ee3870d3065dab9",
   byteLength: 18780,
 } as const);
 

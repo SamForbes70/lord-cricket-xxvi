@@ -66,7 +66,7 @@ for (let season = 1; season <= Number(seasons); season += 1) {
   const home = new Map([...(real ? sim.homeBasedPlayers({ pack: real, baseSeed: seed, seasonNumber: season, calendarYear: opening.currentCalendarYear }, sim.nationClubCounts(opening.lifecycle.activeWorld.players, nationOf)) : new Map()).values()].flat().map((x) => [x.playerId, x]));
   const squads = p.squads.map((s) => {
     const juniorId = "juniorId" in s ? (s.juniorId as string | null) : null, mine = s.playerIds.flatMap((id) => (home.has(id) ? [home.get(id)!] : [])), j = juniorId ? players.get(juniorId) ?? home.get(juniorId) : null;
-    return { window: s.windowIndex, nationId: s.nationId, size: s.playerIds.length, home: mine.length, homeKeepers: mine.filter((x) => x.role === "WICKETKEEPER").length, homeBowlers: mine.filter((x) => x.bowlingStyle !== null).length,
+    return { window: s.windowIndex, nationId: s.nationId, size: s.playerIds.length, home: mine.length, homeKeepers: mine.filter((x) => x.role === "KEEPER").length, homeBowlers: mine.filter((x) => x.bowlingStyle !== null).length,
       tiers: [1, 2, 3].map((t) => s.playerIds.filter((id) => tierOf.get(clubOf.get(id) ?? "") === t).length) as [number, number, number], junior: juniorId, juniorAge: j ? sim.ageOn(j.birthDate, `${opening.currentCalendarYear}-03-01`) : null };
   });
   const row: NationsRow = {
