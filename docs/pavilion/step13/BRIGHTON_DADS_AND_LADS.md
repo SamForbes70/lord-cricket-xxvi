@@ -49,7 +49,7 @@ The names go on the world's existing places. These things belong to the place, n
 
   These are still young for fathers. The oldest place at the club was born in 1987, so the gaps cannot all be larger. A test holds them.
 - **Batting hands and bowling types.** Roles follow the report where a place allowed it. Chris Gianatti bowls leg spin, but the club has no leg spinner's place, so he bowls slow left-arm here, which turns the ball the same way to a right-hander. The report does not say what Ian Hepples or Justin Wilson mainly do.
-- **Ratings.** None was changed, so the club's strength is exactly what was measured for team-24 before. A test plays a match day with the second layer's names and with these and finds the two careers identical apart from the reference to the names.
+- **Ratings.** The names changed none. The star does make the club stronger: see the balance below. A test plays a match day with the second layer's names and with these and finds the two careers identical apart from the reference to the names.
 
 A guest sometimes takes Ian Hepples's place (p471, about one career in eight) and one of the thirteen named cricketers sometimes takes Dave Gill's (p468). Nobody can take either Penwright's place.
 
@@ -60,6 +60,44 @@ A guest sometimes takes Ian Hepples's place (p471, about one career in eight) an
 - **In the game he is not Harry's father.** He is 24 and Harry is 21. No text says how the two are related, and a test checks the lines. The report's Julian is a dad.
 - The red hair and the jokes follow him by name and birth date.
 - V22 to V26 careers keep the star at Hobart.
+
+### What the move does to the balance
+
+One season of each of 24 careers (`lcxxvi-likeness-julian-01` to `24`), all on auto, with him at Hobart (`7bf1560`) and at Brighton (`a980700`). The seeds were registered before they were played and the marks are the existing ones in `scripts/names/player-likeness-marks.json`. **All 14 pass, one of them only just.**
+
+| Check | Hobart | Brighton | Change (95% interval) | Mark | Result |
+|---|---:|---:|---|---:|---|
+| Tier 1 runs an innings | 142.83 | 141.35 | -1.03% (-1.41 to -0.66) | 3% | PASS |
+| Tier 1 wickets an innings | 6.83 | 6.85 | 0.28% (-0.25 to 0.81) | 3% | PASS |
+| Tier 1 runs an over | 7.50 | 7.41 | -1.22% (-1.55 to -0.89) | 3% | PASS |
+| Tier 2 runs an innings | 146.95 | 147.04 | 0.06% (-0.09 to 0.21) | 3% | PASS |
+| Tier 2 wickets an innings | 6.84 | 6.84 | 0.02% (-0.26 to 0.30) | 3% | PASS |
+| Tier 2 runs an over | 7.70 | 7.71 | 0.04% (-0.11 to 0.19) | 3% | PASS |
+| Tier 3 runs an innings | 149.34 | 150.39 | 0.70% (0.32 to 1.08) | 3% | PASS |
+| Tier 3 wickets an innings | 6.69 | 6.67 | -0.42% (-1.03 to 0.18) | 3% | PASS |
+| Tier 3 runs an over | 7.80 | 7.88 | 0.97% (0.61 to 1.33) | 3% | PASS |
+| Tier 1 beats tier 2 | 75.62% | 73.58% | -2.03 points (-2.55 to -1.52) | 3 points | PASS |
+| Tier 2 beats tier 3 | 56.18% | 53.23% | **-2.95 points (-3.51 to -2.39)** | 3 points | PASS, and the interval crosses the mark |
+| Most titles, tier 1 | `team-02`, 9 | `team-02`, 10 of 24 | | 12 | PASS |
+| Most titles, tier 2 | `team-09`, 6 | `team-11` and `team-12`, 5 of 24 | | 12 | PASS |
+| Most titles, tier 3 | `team-22`, 7 | four clubs, Brighton among them, 5 of 24 each | | 12 | PASS |
+
+Recorded, with no mark set for them:
+
+| | Hobart | Brighton | Change (95% interval) |
+|---|---:|---:|---|
+| Brighton, decided matches won | 44.2% | 53.4% | 9.3 points (5.0 to 13.5) |
+| Brighton, finishing place | 5.4 | 3.9 | 1.5 places better (0.5 to 2.4) |
+| Brighton promoted (first two) | 3 of 24 | 9 of 24 | 25 points (7 to 43) |
+| Hobart, decided matches won | 52.0% | 40.8% | 11.3 points fewer (6.9 to 15.7) |
+| Hobart, finishing place | 4.2 | 5.8 | 1.7 places worse (0.8 to 2.6) |
+| Hobart relegated (last two) | 5 of 24 | 11 of 24 | 25 points (4 to 46) |
+| Spread of points between clubs, tier 1 | 3.84 | 4.10 | 0.26 (0.04 to 0.48) |
+| Spread of points between clubs, tier 3 | 3.52 | 3.69 | 0.17 (-0.23 to 0.56) |
+
+The spread is the standard deviation. Only first seasons were played, so nothing here shows what happens after a promotion or when his contract ends. In tier 1 Hobart was first in 3 of 24 seasons with him and in none without him.
+
+He also has the nationality of the place he takes, so he plays for Lunethra and not for Hobart's nation, Estravel.
 
 ## How it is built
 
