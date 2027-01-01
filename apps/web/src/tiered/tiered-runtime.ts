@@ -77,16 +77,20 @@
  * On the newest match engine, `calibrated-t20-06` (docs/decisions/ADR-054-CAREERS-ON-T20-05.md; owner items 390 to 407, 422 and 423), a new
  * career is a world state V27 career that exports as V28: V26's fields with umpires and reviews, unusual moments and
  * tiredness between matches in every match, and the thirteen named cricketers. No earlier career is upgraded to it.
+ *
+ * With internationals between real nations (docs/pavilion/step13/REAL_NATIONS.md; owner decisions 274 and 275) a new career with
+ * the default names and no edit set is a world state V28 career that exports as V29: V27's fields with the nation pack and its
+ * ranking. Any other new career is still V27's, and no earlier career is upgraded to it.
  */
 import { canonicalJson, type PlayerEditSetV1 } from "@lcxxvi/contracts";
 import {
-  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredNameLayerV3, type TieredV27NameLayerRef, TIERED_NAME_LAYER_ID, TIERED_NAME_LAYER_V3_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
+  PERSISTENT_WORLD_STATE_V16_VERSION, type TieredNameLayerV1, type TieredNameLayerV2, type TieredNameLayerV3, type TieredV27NameLayerRef, TIERED_NAME_LAYER_ID, TIERED_NAME_LAYER_V3_ID, PERSISTENT_WORLD_STATE_V27_VERSION, PERSISTENT_WORLD_STATE_V28_VERSION, PERSISTENT_WORLD_STATE_V17_VERSION, type PersistentWorldStateV15, type PersistentWorldStateV16,
   PERSISTENT_WORLD_STATE_V18_VERSION, type PersistentWorldStateV17, PERSISTENT_WORLD_STATE_V19_VERSION, PERSISTENT_WORLD_STATE_V20_VERSION, type PersistentWorldStateV20, tierFixturePlayed, type PersistentWorldStateV18, type PersistentWorldStateV19, type TieredSeasonCompletion, PERSISTENT_WORLD_IDENTITY_V3_VERSION, type WorldEditSetV1,
   PERSISTENT_WORLD_STATE_V10_VERSION, PERSISTENT_WORLD_STATE_V11_VERSION, PERSISTENT_WORLD_STATE_V12_VERSION, PERSISTENT_WORLD_STATE_V13_VERSION, PERSISTENT_WORLD_STATE_V14_VERSION, PERSISTENT_WORLD_STATE_V15_VERSION, ScoutingLevelSchema, TIERED_AUCTION_PROGRESS_VERSION,
   TIERED_RENEWAL_PROGRESS_VERSION, TieredAuctionProgressV1Schema, TieredRenewalProgressV1Schema, type PersistentWorldStateV10, type PersistentWorldStateV11, type PersistentWorldStateV12,
   type PersistentWorldStateV13, type PersistentWorldStateV14, type TieredAuctionDecision, type TieredAuctionProgressV1, type TieredRenewalDecision, type TieredRenewalProgressV1,
 } from "@lcxxvi/contracts/tiered";
-import type { CompletedTieredSeasonRecord, NationPack, T20TierMatchCompletionV4, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
+import type { AnyNationPack, CompletedTieredSeasonRecord, NationPackV2, T20TierMatchCompletionV4, TieredMatchDayState, TieredOpeningState, TieredWorldSaveSummary } from "@lcxxvi/contracts/tiered";
 import { BRIGHTON_HISTORY, BRIGHTON_NAME, T20_TIERED_LEAGUE_COMPETITION, TIERED_WORLD_PINS, adultOn, isBrightonRedhead } from "@lcxxvi/data/tiered";
 import {
   TieredWorldRepository, isTieredMatchDaySave, tieredSaveOpening, type TieredCareerSaveState, type TieredWorldStore,
@@ -96,7 +100,7 @@ import {
   prepareTieredUserMatch, previewTieredAuction, previewTieredRenewals, tierTable, tieredRenewalLimitBreach, tieredSaveAllowsUserMatches, tieredSaveHasAuction, tieredSaveHasRenewals,
   verifyTieredWorldBytes, withTieredUserScoutingSetting, exactScoutedPlayer, type TieredRenewalSetup, type TieredUserOrder,
   migrateTieredWorldStateV14ToV15, nameTieredUserClubCaptain, tieredMoraleBand, type TieredMoraleUpgradeSource,
-  tieredCreatedPlayerNames, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerRefOf, verifyAnyTieredNameLayerBytes, type TieredUserMatchSetup,
+  tieredCreatedPlayerNames, realFreeAgentNames, tieredSaveNations, verifyRealNationPackBytes, tieredFeaturedIds, tieredSaveOwnNames, tieredSavePositions, verifyTieredAbilitiesBytes, tieredNameLayerRefOf, verifyAnyTieredNameLayerBytes, type TieredUserMatchSetup,
   tieredSaveNameLayer, migrateTieredWorldStateV15OrV16ToV17,
   answerTieredPress, migrateTieredWorldStateV17ToV18,
   assertTieredRecordWashouts, assertTieredSaveWashouts, migrateTieredWorldStateV18ToV19, migrateTieredWorldStateV19ToV20, tieredUserMatchWashedOut,
@@ -357,11 +361,26 @@ export function createTieredRuntime(input: {
   nameLayerBytes?: (id: TieredNameLayerId) => Promise<Uint8Array>;
   /** The abilities list's bytes, read only when a career with the default names is started; absent, that is refused. */
   abilitiesBytes?: () => Promise<Uint8Array>;
+  /** The real nations' bytes (world state V28), read the first time a career between them is started or opened; absent, that is refused. */
+  realNationBytes?: () => Promise<Uint8Array>;
   /** Stage E2b: the saved player edit sets (any base; only three-tier ones are offered). Absent, only the shipped world. */
   editSets?: () => Promise<PlayerEditSetV1[]>;
 }) {
   const { world, nationPack } = verifyTieredWorldBytes(input.worldBytes, input.manifest, input.nationBytes);
   const repo = new TieredWorldRepository(input.store);
+
+  /** World state V28's nations, verified against their pins once. */
+  let realNations: NationPackV2 | null = null;
+  async function loadRealNations(): Promise<NationPackV2> {
+    if (!realNations && !input.realNationBytes) throw new Error("The nations could not be loaded.");
+    return realNations ??= verifyRealNationPackBytes(await input.realNationBytes!(), world);
+  }
+  /** The nations a career plays between: the real ones in world state V28, which `ready` or `create` has loaded, or the invented ones. */
+  function packOf(saved: TieredCareerSaveState): AnyNationPack {
+    if (tieredSaveNations(saved) === null) return nationPack;
+    if (!realNations) throw new Error("The nations could not be loaded.");
+    return realNations;
+  }
 
   /**
    * The name layer a career names (world states V16 to V21: the first; V22 and later: either), verified against its pins and the
@@ -436,8 +455,12 @@ export function createTieredRuntime(input: {
     const key = `${opening.careerId}:${opening.nationalityLedger.length}`;
     if (layer !== null && layerKey === key) return true;
     const own = tieredSaveOwnNames(saved);
+    // World state V28: a new free agent has a name from his own country, from the nation pack, which shares none with the layer.
+    const real = tieredSaveNations(saved) ? packOf(saved) as NationPackV2 : null;
+    const taken = [...from.reserved, ...own.values()];
     const created = from.data.nameLayerId !== TIERED_NAME_LAYER_ID
-      ? tieredCreatedPlayerNames(from.data, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.reserved, ...own.values()]) : [];
+      ? [...tieredCreatedPlayerNames(from.data, real ? opening.nationalityLedger.filter((e) => e.reason === "YOUTH_PROSPECT") : opening.nationalityLedger, opening.worldIdentity.baseSeed, taken),
+        ...(real ? realFreeAgentNames(real, opening.nationalityLedger, opening.worldIdentity.baseSeed, [...from.players.values(), ...taken]) : [])] : [];
     layer = { ...from, players: new Map([...from.players, ...own, ...created]), stars: new Set(tieredFeaturedIds("featuredPlayers" in opening ? opening.featuredPlayers : null)) };
     layerKey = key;
     return true;
@@ -468,6 +491,7 @@ export function createTieredRuntime(input: {
    * layer loads the layer, and a save whose layer is not the pinned one is refused.
    */
   async function ready(saveId: string, saved: TieredCareerSaveState): Promise<void> {
+    if (tieredSaveNations(saved)) await loadRealNations();
     const key = editKey(saveId, saved);
     let set: WorldEditSetV1 | null = null;
     if (key) {
@@ -593,7 +617,7 @@ export function createTieredRuntime(input: {
     };
   }
 
-  const nationName = (pack: NationPack, nationId: string) => pack.nations.find((n) => n.nationId === nationId)?.name ?? nationId;
+  const nationName = (pack: AnyNationPack, nationId: string) => pack.nations.find((n) => n.nationId === nationId)?.name ?? nationId;
 
   function clubs(): TieredClubChoice[] {
     return T20_TIERED_LEAGUE_COMPETITION.initialTiers.flatMap((tier) =>
@@ -683,7 +707,7 @@ export function createTieredRuntime(input: {
       const name = activeWorld.players.find((p) => p.playerId === playerId)?.name ?? playerId;
       const duty = next ? callUps.find((e) => e.playerId === playerId && e.startDate <= next.matchDayDate && next.matchDayDate <= e.endDate) : undefined;
       const status = duty
-        ? `On international duty (${nationName(nationPack, duty.nationId)}), back for round ${season.calendar.windows.find((w) => w.windowIndex === duty.windowIndex)!.returnRound}`
+        ? `On international duty (${nationName(packOf(saved), duty.nationId)}), back for round ${season.calendar.windows.find((w) => w.windowIndex === duty.windowIndex)!.returnRound}`
         : "Available";
       return { playerId, name, status };
     });
@@ -773,7 +797,7 @@ export function createTieredRuntime(input: {
 
   /** Plays the next match day with the computer's elevens and saves it; `washedOut` is the eleven a rained-off match was started with. */
   async function playDay(saveId: string, saved: TieredCareerSaveState, title: string, onProgress: (progress: TieredProgress) => void, washedOut?: TieredWashedOutStart): Promise<TieredView> {
-    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, ...(washedOut ? { washedOut } : {}) }, async (p) => {
+    const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, ...(washedOut ? { washedOut } : {}) }, async (p) => {
       onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
       await input.turn();
     });
@@ -786,7 +810,7 @@ export function createTieredRuntime(input: {
   }
 
   function userMatchOf(saved: TieredCareerSaveState): TieredView["userMatch"] {
-    const setup = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
+    const setup = prepareTieredUserMatch({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER });
     return setup && { fixtureId: setup.fixtureId, suggested: [...setup.suggested.playerIds], unavailable: [...setup.unavailableIds], order: tieredSaveHasUserOrder(saved) ? orderFor(saved, setup.suggested) : null };
   }
 
@@ -806,7 +830,7 @@ export function createTieredRuntime(input: {
   function setupOf(saved: TieredCareerSaveState, playerIds: readonly string[], order?: TieredUserOrder) {
     let setup;
     try {
-      setup = prepareTieredUserLineUp({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, playerIds, order });
+      setup = prepareTieredUserLineUp({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER, playerIds, order });
     } catch (error) {
       throw xiProblem(error);
     }
@@ -835,7 +859,7 @@ export function createTieredRuntime(input: {
   }
 
   function contextOf(saved: TieredCareerSaveState): ViewContext {
-    return { opening: tieredSaveOpening(saved), progress: isTieredMatchDaySave(saved) ? saved.progress : null, nationPack, finished: isTieredSeasonFinished(saved) };
+    return { opening: tieredSaveOpening(saved), progress: isTieredMatchDaySave(saved) ? saved.progress : null, nationPack: packOf(saved), finished: isTieredSeasonFinished(saved) };
   }
 
   function nextClubDate(ctx: ViewContext): string | null {
@@ -957,7 +981,7 @@ export function createTieredRuntime(input: {
     }
     const engine = await import("./tiered-auction.js");
     if (!auctionCache || auctionCache.saveId !== saveId || auctionCache.stateSha256 !== saved.stateSha256) {
-      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions: [] }, ...(renewals ? { renewals } : {}) });
+      const seen = previewTieredAuction({ state: saved as TieredMatchDayState, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions: [] }, ...(renewals ? { renewals } : {}) });
       auctionCache = { saveId, stateSha256: saved.stateSha256, setup: seen.setup };
     }
     const setup = auctionCache.setup;
@@ -976,7 +1000,7 @@ export function createTieredRuntime(input: {
     const room = engine.auctionRoomView(usesLayer(saved) ? renamed(setup) : setup, run, decisions, opening.currentCalendarYear + 1, teamName, characterOf);
     if (!run.complete) return { room, view: null };
     const loaded = (await repo.load(saveId))!;
-    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
+    const closed = closeTieredWorldSeason({ state: saved as TieredMatchDayState, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER, auction: { run: engine.runTieredAuction, decisions }, ...(renewals ? { renewals } : {}) });
     await lease(saveId);
     const { summary } = await repo.commit({
       saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
@@ -1023,7 +1047,7 @@ export function createTieredRuntime(input: {
     if (!isTieredSeasonFinished(saved) || !isTieredMatchDaySave(saved) || !tieredSaveHasRenewals(saved)) throw new Error("There are no renewals to decide now.");
     await lease(saveId);
     if (!renewalCache || renewalCache.saveId !== saveId || renewalCache.stateSha256 !== saved.stateSha256) {
-      renewalCache = { saveId, stateSha256: saved.stateSha256, setup: previewTieredRenewals({ state: saved as TieredMatchDayState, nationPack, pressOfficer: PRESS_OFFICER }) };
+      renewalCache = { saveId, stateSha256: saved.stateSha256, setup: previewTieredRenewals({ state: saved as TieredMatchDayState, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER }) };
     }
     const setup = renewalCache.setup;
     let chosen = await readRenewalProgress(saveId, saved);
@@ -1088,7 +1112,7 @@ export function createTieredRuntime(input: {
     },
 
     /**
-     * Starts a new career with the club: a world state V27 career (the newest match engine with reviews, moments and tiredness; the better chasing captain in internationals and in the club matches the computer plays; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
+     * Starts a new career with the club: a world state V28 career with the default names and no edit set (V27's with internationals between the eight real nations, owner decision 274), and otherwise a world state V27 career (the newest match engine with reviews, moments and tiredness; the better chasing captain in internationals and in the club matches the computer plays; the default names; the remembered batting order; stage 9B, wash-outs; stage E2b; stage 8C,
      * press; stage 8B, traits). With `names` "DEFAULT" it keeps the third name layer's reference, is shown with it, and
      * has the abilities list, the six star players, the three guests and the thirteen named cricketers (owner items 242 to 248, 272, 310, 311 and 423); otherwise it has the invented names and no star player. With `editSetId` it starts from that saved three-tier
      * player edit set (owner items 174 to 197), which is stored with the career.
@@ -1101,9 +1125,11 @@ export function createTieredRuntime(input: {
       if (withLayer) openLayer(await loadLayer(), worldEditSet);
       if (withLayer && !input.abilitiesBytes) throw new Error("The players' abilities could not be loaded.");
       const abilities = withLayer ? verifyTieredAbilitiesBytes(await input.abilitiesBytes!(), world) : null;
+      // Owner decision 274: the default career plays its internationals between the eight real nations.
+      const real = abilities && !worldEditSet ? await loadRealNations() : null;
       const created = createNewTieredWorldState({
-        worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack, controlledTeamId: teamId,
-        worldStateVersion: PERSISTENT_WORLD_STATE_V27_VERSION, ...(abilities ? { nameLayer: "V3", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
+        worldId: `world-${id}`, careerId: `career-${id}`, baseSeed: `lcxxvi-tiered-${id}`, startDate: TIERED_CAREER_START_DATE, world, nationPack: real ?? nationPack, controlledTeamId: teamId,
+        worldStateVersion: real ? PERSISTENT_WORLD_STATE_V28_VERSION : PERSISTENT_WORLD_STATE_V27_VERSION, ...(abilities ? { nameLayer: "V3", abilities } : {}), ...(worldEditSet ? { worldEditSet } : {}),
       });
       const effective = worldEditSet ? applyWorldEditSet(world, worldEditSet) : world;
       const clubName = (withLayer ? careerLayer!.teams.get(teamId) : undefined) ?? effective.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
@@ -1130,7 +1156,7 @@ export function createTieredRuntime(input: {
         // Step 6: a world state V12 season closes only through its auction (the auction room's last decision).
         if (tieredSaveHasRenewals(saved)) throw new Error("Your club's renewals come first. Review them, then open the auction room.");
         if (tieredSaveHasAuction(saved)) throw new Error("The pre-season auction comes first. Open the auction room.");
-        const closed = closeTieredWorldSeason({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
+        const closed = closeTieredWorldSeason({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER });
         const { summary } = await repo.commit({
           saveId, kind: "AUTO", title: loaded.summary.title, expectedRevision: saved.revision, state: closed.state, ownerId: input.ownerId, now: input.now(),
           updatedAt: input.isoNow(), completedRecords: [closed.completedRecord], digestSets: [closed.digestSet],
@@ -1199,12 +1225,12 @@ export function createTieredRuntime(input: {
       const loaded = (await repo.load(saveId))!;
       const progress = isTieredMatchDaySave(saved) ? saved.progress : null;
       const done = ((progress?.tierCompletions.flat() ?? []) as readonly TieredSeasonCompletion[]).find((c) => c.fixtureId === launch.fixtureId);
-      const playable = prepareTieredUserMatch({ state: saved, nationPack, pressOfficer: PRESS_OFFICER });
+      const playable = prepareTieredUserMatch({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER });
       if (done || playable?.fixtureId !== launch.fixtureId) {
         return { applied: done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V2" || (done?.completionVersion === "LC_T20_TIER_MATCH_COMPLETION_V4" && done.source === "USER_MATCH"), view: viewOf(saveId, saved, loaded.summary) };
       }
       await lease(saveId);
-      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack, pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
+      const step = await playTieredWorldToNextMatchDayAsync({ state: saved, nationPack: packOf(saved), pressOfficer: PRESS_OFFICER, reviewCaptain: captainReviews, userMatch: { fixtureId: launch.fixtureId, session } }, async (p) => {
         onProgress({ date: p.date, clubMatchesPlayed: p.clubMatchesPlayed, internationalsPlayed: p.internationalsPlayed });
         await input.turn();
       });

@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nationId": {
+      "type": "string",
+      "enum": [
+        "nation-01",
+        "nation-02",
+        "nation-03",
+        "nation-04",
+        "nation-05",
+        "nation-06",
+        "nation-07",
+        "nation-08"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,80}$"
+    },
+    "colours": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "emblem": {
+      "type": "string",
+      "enum": [
+        "FEATHER",
+        "OAK",
+        "SUN",
+        "WAVE",
+        "BAOBAB",
+        "PEAK",
+        "SHELL",
+        "BOAT"
+      ]
+    },
+    "startingPoints": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000
+    },
+    "startingClubPlayers": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 480
+    },
+    "homeLevel": {
+      "type": "integer",
+      "minimum": 40,
+      "maximum": 75
+    },
+    "hostClubTeamIds": {
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      }
+    },
+    "venues": {
+      "maxItems": 3,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "groundId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[\\s\\S]{1,80}$"
+          },
+          "basedOnGroundId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          }
+        },
+        "required": [
+          "groundId",
+          "name",
+          "basedOnGroundId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "given": {
+      "minItems": 20,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z' -]{1,30}$"
+      }
+    },
+    "family": {
+      "minItems": 20,
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z' -]{1,30}$"
+      }
+    }
+  },
+  "required": [
+    "nationId",
+    "name",
+    "colours",
+    "emblem",
+    "startingPoints",
+    "startingClubPlayers",
+    "homeLevel",
+    "hostClubTeamIds",
+    "venues",
+    "given",
+    "family"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:RealNation:1",
+  "title": "RealNation"
+}

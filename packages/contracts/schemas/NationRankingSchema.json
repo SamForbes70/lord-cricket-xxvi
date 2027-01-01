@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "minItems": 8,
+  "maxItems": 8,
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "nationId": {
+        "type": "string",
+        "enum": [
+          "nation-01",
+          "nation-02",
+          "nation-03",
+          "nation-04",
+          "nation-05",
+          "nation-06",
+          "nation-07",
+          "nation-08"
+        ]
+      },
+      "points": {
+        "type": "integer",
+        "minimum": -10000,
+        "maximum": 20000
+      }
+    },
+    "required": [
+      "nationId",
+      "points"
+    ],
+    "additionalProperties": false
+  },
+  "$id": "urn:lcxxvi:NationRanking:1",
+  "title": "NationRanking"
+}

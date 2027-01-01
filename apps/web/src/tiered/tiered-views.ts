@@ -5,8 +5,8 @@
  */
 import type { ProfileMoraleView } from "./tiered-morale-view.js";
 import type {
-  CashTopUpSetting, ClubBudgetBasis, CompletedTieredSeasonRecord, NationPack, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
-  TieredOpeningState, TieredSeasonCompletion, TieredSeasonProgressRecord, TieredSeasonProgressV2Record, TieredSeasonProgressV3Record, TieredSeasonProgressV4Record,
+  CashTopUpSetting, ClubBudgetBasis, AnyNationPack, CompletedTieredSeasonRecord, NationId, ScoutingTarget, T20InternationalMatchCompletion, T20TierMatchCompletion,
+  TieredOpeningState, TieredSeasonCompletion, TieredSeasonProgressRecord, TieredSeasonProgressV2Record, TieredSeasonProgressV3Record, TieredSeasonProgressV4Record, TieredSeasonProgressV5Record,
 } from "@lcxxvi/contracts/tiered";
 import { tierFixturePlayed } from "@lcxxvi/contracts/tiered";
 import type { Player, SeasonPlayerStats, SeasonTeamTableRow, T20Scorecard } from "@lcxxvi/contracts";
@@ -15,7 +15,7 @@ import { playerQuirk } from "@lcxxvi/data/tiered-quirks";
 import { formatGameDate } from "../career/format.js";
 import { pickSkills, type FactSkills } from "../match/player-facts.js";
 import {
-  exactScoutedPlayer, knowledgeOf, careerNationality, nationsTable, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, tieredSavePositions, type ScoutedPlayer,
+  exactScoutedPlayer, knowledgeOf, nationsTable, homeBasedPlayers, isRealNationPack, nationClubCounts, nationRankingAfter, openingNationRanking, outsideCountryOf, tieredSaveNationOf, tieredSaveNations, scoutPlayerForClub, scoutingRangeWidth, tierSeasonPlayers, tierTable, tieredSavePositions, type ScoutedPlayer,
 } from "@lcxxvi/simulation/tiered";
 import type { T20Session } from "@lcxxvi/simulation";
 import type { replayReviews } from "./replay-reviews.js";
@@ -35,10 +35,18 @@ export type InternationalWindowView = {
   /** Stage 5A: the window's line for the page, built here so the page chunk stays within its budget. */
   note: string;
 };
-export type SquadPlayerView = { playerId: string; name: string; club: string; isUserClub: boolean; cover: "Keeper cover" | "Bowling cover" | null };
-export type NationalSquadView = { nation: string; windowIndex: number; players: SquadPlayerView[]; short: boolean };
+export type SquadPlayerView = {
+  playerId: string; name: string; club: string; isUserClub: boolean; cover: "Keeper cover" | "Bowling cover" | null;
+  /** World state V28: an invented player with no club, who has no profile, and the squad's junior place. */
+  homeBased: boolean; junior: boolean;
+};
+/** How a real nation is shown (world state V28): its two colours and the drawing that is its emblem. */
+export type NationLook = Readonly<{ colours: readonly [string, string]; emblem: string }>;
+export type NationalSquadView = { nation: string; windowIndex: number; players: SquadPlayerView[]; short: boolean; look: NationLook | null };
+/** World state V28: a nation's place as it stands, and how many places it has gained (or lost, below 0) this season. */
+export type NationRankView = { place: number; nation: string; points: number; moved: number; look: NationLook; hasUserPlayer: boolean };
 export type NationRowView = { rank: number; nation: string; played: number; won: number; lost: number; tied: number; noResults: number; nrr: string; hasUserPlayer: boolean };
-export type InternationalsView = { windows: InternationalWindowView[]; squads: NationalSquadView[]; table: NationRowView[]; played: number };
+export type InternationalsView = { windows: InternationalWindowView[]; squads: NationalSquadView[]; table: NationRowView[]; played: number; ranking: NationRankView[] | null };
 export type DutyView = { nation: string; returnRound: number };
 /** `duty`: away for the next club fixture (the selection room). `away`: away now or for the next fixture (the squad list). */
 export type ClubPlayerView = {
@@ -244,10 +252,22 @@ export function statLine(label: string, s: Stats): StatLineView {
 
 export type ViewContext = {
   opening: TieredOpeningState;
-  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | TieredSeasonProgressV3Record | TieredSeasonProgressV4Record | null;
-  nationPack: NationPack;
+  progress: TieredSeasonProgressRecord | TieredSeasonProgressV2Record | TieredSeasonProgressV3Record | TieredSeasonProgressV4Record | TieredSeasonProgressV5Record | null;
+  nationPack: AnyNationPack;
   finished: boolean;
 };
+
+/** World state V28: the season's home-based players, made again once an opening. */
+const homeBasedOf = new WeakMap<TieredOpeningState, ReadonlyMap<string, Player>>();
+function homePlayers({ opening, nationPack }: ViewContext, nationOf: (id: string) => NationId | null): ReadonlyMap<string, Player> {
+  if (!isRealNationPack(nationPack)) return new Map();
+  let found = homeBasedOf.get(opening);
+  if (!found) {
+    const all = homeBasedPlayers({ pack: nationPack, baseSeed: opening.worldIdentity.baseSeed, seasonNumber: opening.currentSeasonNumber, calendarYear: opening.currentCalendarYear }, nationClubCounts(opening.lifecycle.activeWorld.players, nationOf));
+    homeBasedOf.set(opening, found = new Map([...all.values()].flat().map((p) => [p.playerId, p])));
+  }
+  return found;
+}
 
 /** Names and lookups shared by every view of one save. */
 export function contextHelpers(ctx: ViewContext) {
@@ -255,15 +275,19 @@ export function contextHelpers(ctx: ViewContext) {
   const world = opening.lifecycle.activeWorld;
   const teams = new Map(world.teams.map((t) => [t.teamId, t]));
   const players = new Map(world.players.map((p) => [p.playerId, p]));
-  const grounds = new Map(world.grounds.map((g) => [g.groundId, g.name]));
+  const real = isRealNationPack(nationPack) ? nationPack : null;
+  const grounds = new Map([...world.grounds, ...(real?.nations.flatMap((n) => n.venues) ?? [])].map((g) => [g.groundId as string, g.name]));
   const nations = new Map(nationPack.nations.map((n) => [n.nationId as string, n.name]));
-  const ledger = careerNationality(opening.nationalityLedger, opening.worldIdentity); // stage E2b: with created players' nations
+  const nationOf = tieredSaveNationOf(opening, nationPack); // stage E2b: with created players' nations
+  const home = homePlayers(ctx, nationOf);
   const clubOf = new Map<string, string>();
   for (const t of world.teams) for (const id of t.squadIds) clubOf.set(id, t.teamId);
   const teamName = (id: string) => teams.get(id)?.name ?? id;
   const nationName = (id: string) => nations.get(id) ?? id;
-  const playerName = (id: string) => players.get(id)?.name ?? id;
-  const nationOf = (playerId: string): string | null => nationPack.nationality[playerId] ?? ledger[playerId] ?? null;
+  const playerName = (id: string) => players.get(id)?.name ?? home.get(id)?.name ?? id;
+  /** The player's nation in words; world state V28 also knows a few countries that play no internationals here. */
+  const nationText = (id: string) => { const n = nationOf(id); return n ? nationName(n) : outsideCountryOf(nationPack, id, "featuredPlayers" in opening ? opening.featuredPlayers : null) ?? "none"; };
+  const lookOf = (id: string): NationLook | null => { const n = real?.nations.find((x) => x.nationId === id); return n ? { colours: n.colours, emblem: n.emblem } : null; };
   const season = opening.currentSeason;
   const returnRound = (windowIndex: number) => season.calendar.windows.find((w) => w.windowIndex === windowIndex)!.returnRound;
   /** A call-up covering any of `dates` (null dates are skipped), as the selection room shows it. */
@@ -287,7 +311,7 @@ export function contextHelpers(ctx: ViewContext) {
     if (!knowledge) return null;
     return scoutPlayerForClub({ player, ownSquadIds: ownSquad, knowledge });
   };
-  return { world, teams, players, grounds, teamName, nationName, playerName, nationOf, clubOf, dutyOn, season, scoutedBy, userScouting, seen, ownSquad };
+  return { world, teams, players, grounds, teamName, nationName, playerName, nationText, lookOf, home, clubOf, dutyOn, season, scoutedBy, userScouting, seen, ownSquad };
 }
 
 export function tierTablesView(ctx: ViewContext, userId: string | null): TierTableView[] {
@@ -340,12 +364,14 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
       };
     }),
   }));
+  const real = isRealNationPack(ctx.nationPack) ? ctx.nationPack : null;
   const squads = (ctx.progress?.squads ?? []).map((sq): NationalSquadView => ({
-    nation: h.nationName(sq.nationId), windowIndex: sq.windowIndex, short: sq.playerIds.length < 13,
+    nation: h.nationName(sq.nationId), windowIndex: sq.windowIndex, short: sq.playerIds.length < 13, look: h.lookOf(sq.nationId),
     players: sq.playerIds.map((id) => {
-      const club = h.clubOf.get(id) ?? "";
+      const club = h.clubOf.get(id) ?? "", homeBased = h.home.has(id);
       return {
-        playerId: id, name: h.playerName(id), club: h.teamName(club), isUserClub: club === userId,
+        playerId: id, name: h.playerName(id), club: homeBased ? "home-based" : real ? `${h.teamName(club)}, tier ${h.season.tiers.findIndex((t) => (t.teamIds as readonly string[]).includes(club)) + 1}` : h.teamName(club), isUserClub: club === userId,
+        homeBased, junior: "juniorId" in sq && sq.juniorId === id,
         cover: id === sq.keeperCoverId ? "Keeper cover" : id === sq.bowlerCoverId ? "Bowling cover" : null,
       };
     }),
@@ -355,7 +381,12 @@ export function internationalsView(ctx: ViewContext, userId: string | null): Int
     rank: row.rank, nation: h.nationName(row.teamId), played: row.played, won: row.wins, lost: row.losses, tied: row.ties, noResults: row.noResults,
     nrr: nrrText(row.nrrX1000), hasUserPlayer: userNations.has(h.nationName(row.teamId)),
   }));
-  return { windows, squads, table, played: completions.length };
+  const nations = tieredSaveNations(ctx.opening);
+  const opened = real && nations ? openingNationRanking(real, nations) : null;
+  const ranking = opened && nationRankingAfter(opened, completions).map((r, i): NationRankView => ({
+    place: i + 1, nation: h.nationName(r.nationId), points: r.points, moved: opened.findIndex((x) => x.nationId === r.nationId) - i, look: h.lookOf(r.nationId)!, hasUserPlayer: userNations.has(h.nationName(r.nationId)),
+  }));
+  return { windows, squads, table, played: completions.length, ranking };
 }
 
 /** The latest three scores ("41*") and figures ("2/31") of the season's recorded club matches, oldest first. */
@@ -388,9 +419,8 @@ export function clubPlayersView(ctx: ViewContext, clubId: string, nextDate: stri
   const positions = tieredSavePositions(ctx.opening);
   return (h.teams.get(clubId)?.squadIds ?? []).map((id) => {
     const p = h.players.get(id);
-    const nation = h.nationOf(id);
     return {
-      playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: nation ? h.nationName(nation) : "none",
+      playerId: id, name: p?.name ?? id, role: ROLE_LABEL[p?.role ?? ""] ?? "", nation: h.nationText(id),
       age: p ? ageOn(p.birthDate, date) : 0, duty: h.dutyOn(id, nextDate), away: h.dutyOn(id, ctx.progress?.lastPlayedDate ?? null, nextDate),
       ratings: p ? ((sc) => (sc ? ratingsText(sc) : NOT_SCOUTED))(h.scoutedBy(p)) : "", facts: p ? factsOf(p) : null,
       bowling: p ? bowlingOf(p) : "", position: positions?.positionOf(id) ?? null,
@@ -451,14 +481,13 @@ export function playerProfileView(ctx: ViewContext, playerId: string, finishedIn
   const intlThis = tierSeasonPlayers(ctx.progress?.internationalCompletions ?? []).find((s) => s.playerId === playerId);
   const intlFinished = finishedInternationals.reduce((total, season) => addSeason(total, season.find((s) => s.playerId === playerId)), emptyStats());
   const intlCareer = addSeason(intlFinished, intlThis);
-  const nation = h.nationOf(playerId);
   const club = h.clubOf.get(playerId) ?? "";
   const about = playerQuirk(p, p.skills.T20);
   return {
     quirk: about && { quirk: about.quirk, freak: h.ownSquad.has(playerId) ? about.freak : null },
     playerId, name: p.name, role: ROLE_LABEL[p.role] ?? p.role, batting: p.batHand === "L" ? "Left-hand batter" : "Right-hand batter",
     bowling: bowlingOf(p), position: tieredSavePositions(ctx.opening)?.positionOf(playerId) ?? null,
-    age: ageOn(p.birthDate, h.season.careerState.startDate), club: h.teamName(club), nation: nation ? h.nationName(nation) : "none", caps: intlCareer.matches,
+    age: ageOn(p.birthDate, h.season.careerState.startDate), club: h.teamName(club), nation: h.nationText(playerId), caps: intlCareer.matches,
     duty: h.dutyOn(playerId, ctx.progress?.lastPlayedDate ?? null, nextDate),
     club_lines: [statLine("This season", addSeason(emptyStats(), clubThis)), statLine("Career", addSeason(clubCareerFinished, clubThis))],
     international_lines: [statLine("This season", addSeason(emptyStats(), intlThis)), statLine("Career", intlCareer)],

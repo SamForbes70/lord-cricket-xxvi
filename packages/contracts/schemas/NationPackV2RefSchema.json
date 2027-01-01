@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "nationPackId": {
+      "type": "string",
+      "const": "real-nations-08-01"
+    },
+    "nationPackCanonicalSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "nationPackId",
+    "nationPackCanonicalSha256"
+  ],
+  "additionalProperties": false,
+  "$id": "urn:lcxxvi:NationPackV2Ref:1",
+  "title": "NationPackV2Ref"
+}

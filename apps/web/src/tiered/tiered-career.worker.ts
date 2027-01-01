@@ -5,6 +5,7 @@ import nameLayerUrl from "../../../../packages/data/worlds/australian-domestic-n
 import nameLayerV2Url from "../../../../packages/data/worlds/australian-indian-names-24-02.json?url";
 import nameLayerV3Url from "../../../../packages/data/worlds/australian-indian-names-24-03.json?url";
 import abilitiesUrl from "../../../../packages/data/worlds/namesake-abilities-24-01.json?url";
+import realNationsUrl from "../../../../packages/data/worlds/real-nations-08-01.json?url";
 import { IndexedDbTieredWorldStore } from "@lcxxvi/persistence/tiered";
 import { createTieredRuntime, type RenewalsView, type TieredClubChoice, type TieredOrderView, type TieredProgress, type TieredRuntime, type TieredView, type TieredWorldChoice } from "./tiered-runtime.js";
 import type { TieredUserOrder } from "@lcxxvi/simulation/tiered";
@@ -121,6 +122,11 @@ async function getRuntime(): Promise<TieredRuntime> {
       const layerResponse = await fetch(id === "australian-indian-names-24-03" ? nameLayerV3Url : id === "australian-indian-names-24-02" ? nameLayerV2Url : nameLayerUrl);
       if (!layerResponse.ok) throw new Error("The names of real clubs and players could not be loaded.");
       return new Uint8Array(await layerResponse.arrayBuffer());
+    },
+    realNationBytes: async () => {
+      const nationsResponse = await fetch(realNationsUrl);
+      if (!nationsResponse.ok) throw new Error("The nations could not be loaded.");
+      return new Uint8Array(await nationsResponse.arrayBuffer());
     },
     abilitiesBytes: async () => {
       const abilitiesResponse = await fetch(abilitiesUrl);
