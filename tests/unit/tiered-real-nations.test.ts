@@ -144,6 +144,21 @@ describe("home-based players", () => {
   }, 120_000);
 });
 
+describe("the young player's place", () => {
+  it("is always held by somebody of 18 to 21 at both naming days, and nobody in a group is under 18", () => {
+    for (let c = 0; c < 12; c += 1) for (let season = 1; season <= 12; season += 1) {
+      const year = 2026 + season;
+      for (const [nation, g] of sim.homeBasedPlayers({ pack: REAL_NATIONS, baseSeed: `young-${c}`, seasonNumber: season, calendarYear: year }, {})) {
+        const young = g[HOME_BASED_RULE.youngPlace]!;
+        for (const day of [`${year}-03-10`, `${year}-03-25`]) {
+          expect(sim.isNationalJunior(young.birthDate, day), `${nation} ${season} ${young.birthDate}`).toBe(true);
+          expect(Math.min(...g.map((p) => sim.ageOn(p.birthDate, day)))).toBeGreaterThanOrEqual(18);
+        }
+      }
+    }
+  }, 120_000);
+});
+
 describe("the squads", () => {
   const named = (state: PersistentWorldStateV28, windowIndex: 1 | 2 = 1) => {
     const world = state.lifecycle.activeWorld, season = state.currentSeason, pack = buildLifecycleRosterPack(world, state.worldIdentity.worldId, 1, 0), nationOf = sim.tieredSaveNationOf(state, REAL_NATIONS), counts = sim.nationClubCounts(world.players, nationOf);

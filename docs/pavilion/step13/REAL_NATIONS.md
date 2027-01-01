@@ -130,6 +130,7 @@ So no player has a country of their own to be moved to, and **arm (b) is the sam
 | c | (a) with the home-based levels set nation by nation, up or down, and always a player of 18 to 21 in each group |
 | d | Only if (c) misses: (c) with at most so many of the 22 in one national squad |
 | e | Only if (d) misses: other selection limits that change no rating. Reported as choices for the owner, not built |
+| f | Added on 1 January after (a) was measured and levels were tried on careers 11 to 14, before any match of (f): the 22 shared among the eight nations, since they are invented people. This changes who the owner's cricketers play for, so it is a choice for the owner and is not built. Who goes where is set on careers 11 to 14 |
 
 Every arm plays the first squads of careers `lcxxvi-nations-spread-1` to `4`, 16 matches a pairing in each, so 64 a pairing and 448 a nation. Levels are tried out on careers 11 to 14, whose figures are not results. A tie is half a win to each. At 64 matches a pairing is good to about 6 points either way (one standard error), and a nation's total to about 2.
 

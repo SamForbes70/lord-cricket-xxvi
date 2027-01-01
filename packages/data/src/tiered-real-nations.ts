@@ -21,7 +21,12 @@ export const HOME_BASED_RULE = Object.freeze({
   roles: ["KEEPER", "KEEPER", "BATTER", "BATTER", "BATTER", "BATTER", "BATTER", "BATTER", "ALLROUNDER", "ALLROUNDER", "ALLROUNDER", "BOWLER", "BOWLER", "BOWLER", "BOWLER", "BOWLER"] as const,
   bestRating: 75,
   /** Ages, in whole years of the calendar: as a career opens, as a newcomer joins, and the last one played. */
-  openingAge: [20, 33] as const, joiningAge: [18, 21] as const, lastAge: [34, 38] as const,
+  openingAge: [20, 33] as const, joiningAge: [19, 21] as const, lastAge: [34, 38] as const,
+  /**
+   * The young player's place, the last batter's: whoever holds it turns 19 to 21 in the year and makes way at 22, so a group always has
+   * somebody of 18 to 21 for the junior place. Nobody joins in the year they turn 18, when they could still be 17 in March.
+   */
+  youngPlace: 7, youngAge: [19, 21] as const,
 });
 
 /** How a real nation picks (decision 275). Form and club points are on the scale of one rating. */

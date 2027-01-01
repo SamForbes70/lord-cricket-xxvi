@@ -119,13 +119,14 @@ export type HomeBasedRequest = Readonly<{ pack: NationPackV2; baseSeed: string; 
 function homeBasedPlayersOf({ baseSeed, seasonNumber, calendarYear }: HomeBasedRequest, nation: RealNation): Player[] {
   const rule = HOME_BASED_RULE, firstYear = calendarYear - seasonNumber + 1;
   return rule.roles.map((role, slot): Player => {
+    const young = slot === rule.youngPlace, [youngest, oldest] = rule.youngAge;
     // Each place is held by one player after another: the next joins the year after the last has played his final season.
     let generation = 0, joined = firstYear, age = 0, lastAge = 0;
     for (; ; generation += 1) {
       const who = `${nation.nationId}-${slot}-g${generation}`;
       const between = ([low, high]: readonly [number, number], stage: string) => low + (draw(baseSeed, who, stage, 0) % (high - low + 1));
-      age = between(generation === 0 ? rule.openingAge : rule.joiningAge, "age");
-      lastAge = between(rule.lastAge, "last-age");
+      age = young ? (generation === 0 ? between(rule.youngAge, "age") : youngest) : between(generation === 0 ? rule.openingAge : rule.joiningAge, "age");
+      lastAge = young ? oldest : between(rule.lastAge, "last-age");
       if (joined + lastAge - age >= calendarYear) break;
       joined += lastAge - age + 1;
     }
@@ -146,7 +147,9 @@ function homeBasedPlayersOf({ baseSeed, seasonNumber, calendarYear }: HomeBasedR
       ...Object.fromEntries(BATTING.map((k) => [k, rated(level - battingBelow)])), ...Object.fromEntries(BOWLING.map((k) => [k, rated(level - bowlingBelow)])),
       ...Object.fromEntries(FIELDING.map((k) => [k, rated(55)])), keeping: rated(role === "KEEPER" ? level : 24),
     } as Skills;
-    const name = inventedName(nation, 0, baseSeed, slot + rule.roles.length * generation);
+    // Names come round again only after every one has been used, some eighty seasons in the young player's place.
+    const rounds = Math.floor((familiesOf(nation, 0).length * nation.given.length) / rule.roles.length);
+    const name = inventedName(nation, 0, baseSeed, slot + rule.roles.length * (generation % rounds));
     assertNations(name !== null, `NAMES_USED_UP:${nation.nationId}`);
     return {
       playerId, name, birthDate: day, batHand, bowlHand, bowlingStyle, role, skills: { T20: skills, ODI: { ...skills }, RED_BALL: { ...skills } }, variations: ["stock"],
