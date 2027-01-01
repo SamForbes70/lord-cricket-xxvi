@@ -69,6 +69,8 @@ export const NationPackV2Schema = z.strictObject({
   outside: z.record(IDSchema, NameSchema),
   /** Players whose nation the list does not mark outright, and which rule gave it. */
   unmarked: z.record(IDSchema, z.enum(["BBL_CAPTAIN", "BBL_REPLACEMENT", "IPL_CAPTAIN"])),
+  /** The nation of each star, guest and named cricketer, by `featuredId`: the owner shared them among the eight. */
+  featuredNationality: z.record(IDSchema, NationIdSchema),
 });
 export const NationPackV2RefSchema = z.strictObject({ nationPackId: z.literal(REAL_NATION_PACK_ID), nationPackCanonicalSha256: HashSchema });
 

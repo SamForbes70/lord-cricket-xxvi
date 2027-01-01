@@ -4,7 +4,7 @@ import {
   type AnyNationPack, type InternationalT20CalendarV2, type NationalityLedgerEntry, type NationId, type NationPackV2, type NationRanking, type RealNation, type T20InternationalMatchCompletion,
   type TieredCareerNations, type TieredSeasonCompletion,
 } from "@lcxxvi/contracts/tiered";
-import { HOME_BASED_RULE, NATION_POINTS_RULE, REAL_NATION_OF_FEATURED_PLAYERS, REAL_NATION_PACK_PINS, REAL_SELECTION_RULE, T20_TIERED_LEAGUE_COMPETITION, validateRealNationPack } from "@lcxxvi/data/tiered";
+import { HOME_BASED_RULE, NATION_POINTS_RULE, REAL_NATION_PACK_PINS, REAL_SELECTION_RULE, T20_TIERED_LEAGUE_COMPETITION, validateRealNationPack } from "@lcxxvi/data/tiered";
 import { canonicalStateBytes, createRandomService, createStateHasher, sha256Hex } from "./determinism.js";
 import { addCalendarDays, firstHalfPairings } from "./season-scheduler.js";
 import { playerStatistics, type TieredPlayerStats } from "./tiered-tables.js";
@@ -38,14 +38,19 @@ export const newCareerNations = (): TieredCareerNations => ({ pack: { nationPack
 
 // ----- Who plays for whom ------------------------------------------------------------------------------------------
 
-type Featured = Readonly<{ players: readonly Readonly<{ playerId: string }>[] }> | Readonly<{ playerIds: readonly string[] }> | null | undefined;
+type Featured = Readonly<{ players: readonly Readonly<{ featuredId: string; playerId: string }>[] }> | Readonly<{ playerIds: readonly string[] }> | null | undefined;
 const featuredIds = (featured: Featured): readonly string[] => (!featured ? [] : "players" in featured ? featured.players.map((p) => p.playerId) : featured.playerIds);
 
 /** Each player's nation in a career, or null for a country outside the programme. `added` is what the career adds to the pack (`careerNationality`). */
 export function careerNationOf(pack: AnyNationPack, added: Readonly<Record<string, NationId>>, featured?: Featured): (playerId: string) => NationId | null {
   // A star, a guest or a named cricketer plays in a listed player's place, so the place's country is not theirs.
-  const stars = new Set(isRealNationPack(pack) ? featuredIds(featured) : []);
-  return (id) => (stars.has(id) ? REAL_NATION_OF_FEATURED_PLAYERS : pack.nationality[id] ?? added[id] ?? null);
+  const stars = new Map<string, NationId>();
+  if (isRealNationPack(pack) && featured && "players" in featured) for (const p of featured.players) {
+    const nation = pack.featuredNationality[p.featuredId];
+    assertNations(nation !== undefined, `FEATURED_WITHOUT_NATION:${p.featuredId}`);
+    stars.set(p.playerId, nation);
+  }
+  return (id) => stars.get(id) ?? pack.nationality[id] ?? added[id] ?? null;
 }
 
 /** The country shown for a player who is not in the programme, or null. */

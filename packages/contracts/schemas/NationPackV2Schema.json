@@ -258,6 +258,28 @@
           "IPL_CAPTAIN"
         ]
       }
+    },
+    "featuredNationality": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^(?!(?:constructor|prototype)$)[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "nation-01",
+          "nation-02",
+          "nation-03",
+          "nation-04",
+          "nation-05",
+          "nation-06",
+          "nation-07",
+          "nation-08"
+        ]
+      }
     }
   },
   "required": [
@@ -271,7 +293,8 @@
     "clubHomeNation",
     "nationality",
     "outside",
-    "unmarked"
+    "unmarked",
+    "featuredNationality"
   ],
   "additionalProperties": false,
   "$id": "urn:lcxxvi:NationPackV2:1",

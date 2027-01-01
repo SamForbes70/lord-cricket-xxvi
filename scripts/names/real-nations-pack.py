@@ -24,9 +24,16 @@ NATIONS = [
     ("AUS", "Australia", ("#F2C230", "#1E5B3A"), "SUN", 1045, 67, []),
     ("NZ", "New Zealand", ("#1B1F24", "#9FC3CF"), "WAVE", 1015, 65, [("Auckland", 2), ("Wellington", 5), ("Christchurch", 8)]),
     ("SA", "South Africa", ("#12714B", "#F4B41A"), "BAOBAB", 985, 63, [("Cape Town", 3), ("Durban", 6), ("Johannesburg", 17)]),
-    ("PAK", "Pakistan", ("#2C9C68", "#F4F7F2"), "PEAK", 955, 62, [("Karachi", 9), ("Lahore", 11), ("Rawalpindi", 13)]),
-    ("WI", "West Indies", ("#7A1F35", "#E8B04A"), "SHELL", 925, 61, [("Bridgetown", 18), ("Kingston", 20), ("Port of Spain", 22)]),
-    ("BAN", "Bangladesh", ("#0F6E63", "#E4572E"), "BOAT", 895, 60, [("Dhaka", 10), ("Chattogram", 12), ("Sylhet", 15)]),
+    ("PAK", "Pakistan", ("#2C9C68", "#F4F7F2"), "PEAK", 955, 65, [("Karachi", 9), ("Lahore", 11), ("Rawalpindi", 13)]),
+    ("WI", "West Indies", ("#7A1F35", "#E8B04A"), "SHELL", 925, 60, [("Bridgetown", 18), ("Kingston", 20), ("Port of Spain", 22)]),
+    ("BAN", "Bangladesh", ("#0F6E63", "#E4572E"), "BOAT", 895, 61, [("Dhaka", 10), ("Chattogram", 12), ("Sylhet", 15)]),
+]
+# The owner's 22 stars, guests and named cricketers, best first, shared among the eight (owner item 446). Equal ability: in any order.
+FEATURED = [
+    ("paul-bracewell", "IND"), ("alex-forbes", "ENG"), ("julian-penwright", "NZ"), ("wade-taylor", "SA"), ("sam-forbes", "WI"), ("lachlan-stuart", "BAN"),
+    ("craze-parnham", "PAK"), ("mark-bryn", "AUS"), ("drew-yodel", "IND"), ("neil-newton", "ENG"), ("john-elias", "PAK"),
+    ("gene-pahiry", "BAN"), ("stan-mcdougal", "SA"), ("jimmy-temple", "ENG"), ("scott-headbutt", "IND"), ("andrew-yoland", "AUS"),
+    ("regenald-kemp", "ENG"), ("chris-thommo", "WI"), ("tone-baley", "BAN"), ("bobby-dazzler", "SA"), ("callum-haggis", "IND"), ("richard-atkins", "ENG"),
 ]
 OUTSIDE = {"AFG": "Afghanistan", "SL": "Sri Lanka"}
 # The country of each competition's clubs: what a player with no country mark is taken to be.
@@ -114,6 +121,7 @@ def main():
         "nationPackVersion": "LC_NATION_PACK_V2", "nationPackId": "real-nations-08-01", "worldPackId": "fictional-tiers-24-01", "worldCanonicalSha256": world_hash,
         "nameLayerCanonicalSha256": hashlib.sha256(canonical(layer)).hexdigest(), "rankingSource": SOURCE, "nations": nations,
         "clubHomeNation": home, "nationality": nationality, "outside": outside, "unmarked": unmarked,
+        "featuredNationality": {name: ids[code] for name, code in FEATURED},
     }
     print("names:", check_names(layer, sys.argv[sys.argv.index("--register") + 1] if "--register" in sys.argv else None))
     data = (json.dumps(pack, ensure_ascii=False, separators=(",", ":")) + "\n").encode()

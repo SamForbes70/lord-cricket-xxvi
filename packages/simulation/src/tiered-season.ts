@@ -56,7 +56,7 @@ function assertSeason(condition: unknown, code: string): asserts condition {
 }
 
 export type TieredRealNationsInput = Readonly<{
-  openingRanking: NationRanking; baseSeed: string; calendarYear: number; featured: Readonly<{ players: readonly Readonly<{ playerId: string }>[] }> | null;
+  openingRanking: NationRanking; baseSeed: string; calendarYear: number; featured: Readonly<{ players: readonly Readonly<{ featuredId: string; playerId: string }>[] }> | null;
 }>;
 
 export type TieredSeasonInput = Readonly<{

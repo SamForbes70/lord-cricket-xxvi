@@ -59,6 +59,17 @@ describe("the nation pack", () => {
     for (const id of Object.keys(REAL_NATIONS.unmarked)) expect(REAL_NATIONS.nationality[id], id).toBe(REAL_NATIONS.clubHomeNation[home.get(id)!]);
   });
 
+  it("shares the 22 stars, guests and named cricketers among all eight, the six best in six nations", () => {
+    const nationOf = sim.tieredSaveNationOf(v28, REAL_NATIONS), stars = v28.featuredPlayers!.players as readonly { featuredId: string; playerId: string }[], skill = new Map(v28.lifecycle.activeWorld.players.map((p) => [p.playerId, Math.max(...Object.values(p.skills.T20))]));
+    expect(stars).toHaveLength(22);
+    for (const p of stars) expect(nationOf(p.playerId), p.featuredId).toBe(REAL_NATIONS.featuredNationality[p.featuredId]);
+    expect(IDS.map((id) => stars.filter((p) => nationOf(p.playerId) === id).length)).toEqual([4, 5, 2, 1, 3, 2, 2, 3]);
+    const six = ["paul-bracewell", "alex-forbes", "julian-penwright", "wade-taylor", "sam-forbes", "lachlan-stuart"];
+    expect(new Set(six.map((id) => REAL_NATIONS.featuredNationality[id])).size).toBe(6);
+    expect(Math.min(...stars.filter((p) => six.includes(p.featuredId)).map((p) => skill.get(p.playerId)!))).toBeGreaterThan(80);
+    expect(() => sim.careerNationOf(REAL_NATIONS, {}, { players: [{ featuredId: "nobody", playerId: "p001" }] })).toThrow("FEATURED_WITHOUT_NATION");
+  });
+
   it("has invented names that no one else in the game has or can be given", () => {
     const names = REAL_NATIONS.nations.flatMap((n) => n.given.flatMap((g) => n.family.map((f) => `${g} ${f}`.toLowerCase())));
     expect(new Set(names).size).toBe(names.length);

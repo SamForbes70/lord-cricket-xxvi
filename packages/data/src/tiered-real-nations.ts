@@ -1,18 +1,16 @@
 import type { WorldPack } from "@lcxxvi/contracts";
 import { NationPackV2Schema, type NationPackV2 } from "@lcxxvi/contracts/tiered";
+import { TIERED_FEATURED_PACK_V3 } from "./tiered-featured-players-v3.js";
 import { TIERED_NAME_LAYER_V3_PINS } from "./tiered-name-layer.js";
 import { TIERED_WORLD_PINS } from "./world-pins.js";
 
 /** Trust anchor of the real nation pack (owner decisions 274 and 275): its bytes and canonical hash. Written by scripts/names/real-nations-pack.py. */
 export const REAL_NATION_PACK_PINS = Object.freeze({
   nationPackId: "real-nations-08-01",
-  fileSha256: "801ad31428d98e1b2dcc015003d21fda99b65ccb51bdb741968043e4492f79ef",
-  canonicalSha256: "30587933a49eba21fe4d27538dafefbe37726a588118946a1ee3870d3065dab9",
-  byteLength: 18780,
+  fileSha256: "04f83bc51aac28c290b719963bd092fb30c8af1955ab0149b8a527b2340dfdd4",
+  canonicalSha256: "8f3baf90747760509e26eee4dd722be255ecd83d684ae1ccd8a7b9f3958c65a9",
+  byteLength: 19401,
 } as const);
-
-/** The countries whose clubs are in the three tiers, and the nation a star, a guest or a named cricketer plays for (no data gives one). */
-export const REAL_NATION_OF_FEATURED_PLAYERS = "nation-03" as const;
 
 /** The home-based players of a nation with too few at the clubs (docs/pavilion/step13/REAL_NATIONS.md). */
 export const HOME_BASED_RULE = Object.freeze({
@@ -63,6 +61,7 @@ export function validateRealNationPack(input: unknown, world: WorldPack): Nation
   const known = [...Object.keys(pack.nationality), ...Object.keys(pack.outside)];
   assert(unique(known) && known.sort().join() === world.players.map((p) => p.playerId).sort().join(), "every player needs one country");
   assert(Object.keys(pack.unmarked).every((id) => pack.nationality[id] !== undefined), "an unmarked player has no nation");
+  assert(Object.keys(pack.featuredNationality).sort().join() === [...TIERED_FEATURED_PACK_V3.stars, ...TIERED_FEATURED_PACK_V3.guests, ...TIERED_FEATURED_PACK_V3.cast].map((p) => p.featuredId).sort().join(), "every star, guest and named cricketer needs one nation");
   for (const n of pack.nations) {
     assert(Object.values(pack.nationality).filter((id) => id === n.nationId).length === n.startingClubPlayers, `${n.name}: club players`);
     assert(n.hostClubTeamIds.length >= 3 ? n.venues.length === 0 && n.hostClubTeamIds.every((id) => pack.clubHomeNation[id] === n.nationId) : n.hostClubTeamIds.length === 0 && n.venues.length === 3, `${n.name}: three grounds`);
