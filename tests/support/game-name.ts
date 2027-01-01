@@ -1,12 +1,13 @@
 /**
- * Finds the game's old name (Lord Cricket XXVI) in text a player can read. The game became Lord Penwright Cricket 2027 on
- * 31 December 2026 (docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md). Used by tests/unit/game-name.test.ts on the source and
+ * Finds the game's earlier names (Lord Cricket XXVI, and Lord Penwright Cricket 2027 without the KC) in text a player can
+ * read. The game became Lord Penwright KC Cricket 2027 on 1 January 2027 (docs/pavilion/step13/RENAME_LORD_PENWRIGHT.md). Used by tests/unit/game-name.test.ts on the source and
  * by tests/unit/windows-launcher.test.ts on the packaged zip.
  */
-export const GAME_NAME = "Lord Penwright Cricket 2027";
+export const GAME_NAME = "Lord Penwright KC Cricket 2027";
 
-/** "Lord Cricket", "LORD_CRICKET", "lord-cricket", "LordCricket" (also split by a tag, entity or line end), or XXVI alone. */
-const OLD_NAME = /lord(?:\s|[_-]|&nbsp;|<[^>]*>)*cricket|\bXXVI\b/gi;
+/** "Lord Cricket", "LORD_CRICKET", "lord-cricket", "LordCricket" (also split by a tag, entity or line end), the same with
+ *  Penwright and no KC, or XXVI alone. */
+const OLD_NAME = /lord(?:\s|[_-]|&nbsp;|<[^>]*>)*(?:penwright(?:\s|[_-]|&nbsp;|<[^>]*>)*)?(?:cricket|T20 League)|\bXXVI\b/gi;
 
 /** The only uses that stay. Each is something a save, a proof or a running copy depends on, or says what the name was. */
 export const ALLOWED: readonly { use: RegExp; why: string }[] = [
@@ -22,9 +23,10 @@ export const ALLOWED: readonly { use: RegExp; why: string }[] = [
 const ALLOWED_IN_FILE: Readonly<Record<string, readonly string[]>> = {
   "install-windows.ps1": [
     "$OldShortcutName = 'Lord Cricket XXVI.lnk'",
-    "$OldProgramFiles = @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'Stop-Lord-Cricket.bat', 'Install-Lord-Cricket.bat', 'LordCricketLauncher.cs', 'lord-cricket.ico')",
+    "$OldProgramFiles = @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'Stop-Lord-Cricket.bat', 'Install-Lord-Cricket.bat', 'LordCricketLauncher.cs', 'lord-cricket.ico', 'LordPenwrightCricket2027.exe', 'Play-Lord-Penwright-Cricket.bat', 'Stop-Lord-Penwright-Cricket.bat', 'Install-Lord-Penwright-Cricket.bat', 'LordPenwrightCricketLauncher.cs', 'lord-penwright-cricket.ico')",
+    "$InterimShortcutName = 'Lord Penwright Cricket 2027.lnk'",
   ],
-  "Create-Desktop-Shortcut.ps1": ["$OldName = 'Lord Cricket XXVI.lnk'"],
+  "Create-Desktop-Shortcut.ps1": ["$OldNames = @('Lord Cricket XXVI.lnk', 'Lord Penwright Cricket 2027.lnk')"],
 };
 
 /** Every place `text` uses the old name where it may not, as "file:line: the text there". */

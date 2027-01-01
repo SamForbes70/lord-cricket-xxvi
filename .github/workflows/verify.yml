@@ -374,20 +374,20 @@ jobs:
           # shutdown guard. The runner is an administrator, so the standard-user http.sys path is not covered.
           npm run build
           # Embed the game's icon (drawn in code by scripts/make-icon.mjs) so the packaged EXE matches the shortcuts.
-          $icon = Join-Path $env:RUNNER_TEMP 'lord-penwright-cricket.ico'
+          $icon = Join-Path $env:RUNNER_TEMP 'lord-penwright-kc-cricket.ico'
           node --input-type=module -e "import { iconIco } from './scripts/make-icon.mjs'; import { writeFileSync } from 'node:fs'; writeFileSync(process.argv[1], iconIco());" $icon
           # Stage 11B: the WebView2 SDK, pinned by version and SHA-512 (tools/windows/webview2-sdk.json), so the EXE opens
           # the game in its own window. The source still compiles without it (Build-Exe.bat on a PC without the SDK files).
           $sdk = Join-Path $env:RUNNER_TEMP 'webview2-sdk'
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/fetch-webview2-sdk.ps1 -Destination $sdk
           if ($LASTEXITCODE -ne 0) { throw 'Fetching the pinned WebView2 SDK failed' }
-          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -OutFile (Join-Path $env:RUNNER_TEMP 'plain-exe\LordPenwrightCricket2027.exe')
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -OutFile (Join-Path $env:RUNNER_TEMP 'plain-exe\LordPenwrightKCCricket2027.exe')
           if ($LASTEXITCODE -ne 0) { throw 'Building the EXE without the WebView2 SDK failed' }
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows/build-exe.ps1 -Icon $icon -WebView2Sdk $sdk
           if ($LASTEXITCODE -ne 0) { throw 'Building the EXE with the WebView2 window failed' }
-          # The browser launch path (--browser, the one Play-Lord-Penwright-Cricket.bat uses and the window falls back to).
+          # The browser launch path (--browser, the one Play-Lord-Penwright-KC-Cricket.bat uses and the window falls back to).
           $env:PORT = "4381"
-          $exe = Start-Process -FilePath (Join-Path $PWD 'LordPenwrightCricket2027.exe') -ArgumentList '--browser' -PassThru
+          $exe = Start-Process -FilePath (Join-Path $PWD 'LordPenwrightKCCricket2027.exe') -ArgumentList '--browser' -PassThru
           $base = $null
           foreach ($i in 1..60) {
             foreach ($candidate in @('http://127.0.0.1:4381', 'http://localhost:4381')) {
@@ -400,7 +400,7 @@ jobs:
           Write-Host "EXE serving at $base (mode $($h.mode))"
           if ($h.mode -ne 'browser') { Stop-Process -Id $exe.Id -Force -ErrorAction SilentlyContinue; throw "EXE --browser reported mode $($h.mode)" }
           $index = Invoke-WebRequest "$base/" -UseBasicParsing
-          if ($index.Content -notmatch 'Lord Penwright Cricket 2027') { throw 'EXE did not serve index.html' }
+          if ($index.Content -notmatch 'Lord Penwright KC Cricket 2027') { throw 'EXE did not serve index.html' }
           $bare = try { Invoke-WebRequest "$base/__lcxxvi-shutdown" -Method Post -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
           if ($bare -ne 403) { throw "Bare shutdown POST returned $bare, expected 403" }
           $foreign = try { Invoke-WebRequest "$base/__lcxxvi-shutdown" -Method Post -Headers @{ 'X-LCXXVI-Shutdown' = '1'; 'Origin' = 'https://example.com' } -UseBasicParsing; 200 } catch { [int]$_.Exception.Response.StatusCode }
@@ -436,14 +436,14 @@ jobs:
         shell: pwsh
         run: |
           # Package the tested EXE, with the WebView2 SDK files beside it, for the owner to download and play on Windows.
-          $env:LCXXVI_PACKAGE_EXE = (Join-Path $PWD 'LordPenwrightCricket2027.exe')
+          $env:LCXXVI_PACKAGE_EXE = (Join-Path $PWD 'LordPenwrightKCCricket2027.exe')
           node scripts/package-game.mjs windows-package
           if ($LASTEXITCODE -ne 0) { throw 'Packaging the Windows game zip failed' }
-          $zip = Get-ChildItem windows-package -Filter 'lord-penwright-cricket-2027-windows-*.zip' | Select-Object -First 1
+          $zip = Get-ChildItem windows-package -Filter 'lord-penwright-kc-cricket-2027-windows-*.zip' | Select-Object -First 1
           $unzipped = Join-Path $env:RUNNER_TEMP 'installer-check'
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $unzipped -Force
-          $game = Join-Path $unzipped 'lord-penwright-cricket-2027-game'
-          foreach ($f in @('LordPenwrightCricket2027.exe', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'webview2\x64\WebView2Loader.dll', 'webview2\x86\WebView2Loader.dll', 'webview2\arm64\WebView2Loader.dll', 'webview2\LICENSE.txt', 'webview2\NOTICE.txt')) {
+          $game = Join-Path $unzipped 'lord-penwright-kc-cricket-2027-game'
+          foreach ($f in @('LordPenwrightKCCricket2027.exe', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'webview2\x64\WebView2Loader.dll', 'webview2\x86\WebView2Loader.dll', 'webview2\arm64\WebView2Loader.dll', 'webview2\LICENSE.txt', 'webview2\NOTICE.txt')) {
             if (-not (Test-Path -LiteralPath (Join-Path $game $f))) { throw "The windows-game zip has no $f" }
           }
           # Stage 11B: install, then uninstall keeping the saves folder, then uninstall with "also delete saves".
@@ -465,10 +465,10 @@ jobs:
           & powershell @common
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $dest 'webview2\x64\WebView2Loader.dll'))) { throw 'Install failed' }
           $shortcuts = @(Get-ChildItem -LiteralPath $links | ForEach-Object { $_.Name }) -join ';'
-          if ($shortcuts -ne 'Lord Penwright Cricket 2027.lnk') { throw "The update left these shortcuts: $shortcuts" }
+          if ($shortcuts -ne 'Lord Penwright KC Cricket 2027.lnk') { throw "The update left these shortcuts: $shortcuts" }
           $starts = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $links $shortcuts)).TargetPath
-          if ($starts -notlike '*\installer-check-program\LordPenwrightCricket2027.exe') { throw "The shortcut starts $starts" }
-          if ((Get-ItemProperty -LiteralPath $key).DisplayName -ne 'Lord Penwright Cricket 2027') { throw 'The update did not rename the Apps entry' }
+          if ($starts -notlike '*\installer-check-program\LordPenwrightKCCricket2027.exe') { throw "The shortcut starts $starts" }
+          if ((Get-ItemProperty -LiteralPath $key).DisplayName -ne 'Lord Penwright KC Cricket 2027') { throw 'The update did not rename the Apps entry' }
           foreach ($f in @('LordCricketXXVI.exe', 'Play-Lord-Cricket.bat', 'lord-cricket.ico')) { if (Test-Path (Join-Path $dest $f)) { throw "The update left the old $f" } }
           if (-not (Test-Path (Join-Path $saves 'WebView2\stand-in-save.txt'))) { throw 'The update touched the saves folder' }
           if (((Get-ItemProperty -LiteralPath $key).InstallLocation) -ne $dest) { throw 'Install did not register its Apps entry' }
@@ -484,7 +484,7 @@ jobs:
         continue-on-error: true
         with:
           name: windows-game
-          path: windows-package/lord-penwright-cricket-2027-windows-*.zip
+          path: windows-package/lord-penwright-kc-cricket-2027-windows-*.zip
           if-no-files-found: warn
           retention-days: 30
       - name: Retain structured verification evidence (${{ matrix.scope }})

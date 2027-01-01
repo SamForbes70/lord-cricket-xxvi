@@ -194,8 +194,8 @@ const SECTION_LABEL: Partial<Record<Screen, string>> = { FIXTURES: "Fixtures", S
 function exportName(from: CareerApplicationService): string {
   const world = from.getPersistentState();
   return world
-    ? `lord-penwright-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
-    : `lord-penwright-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
+    ? `lord-penwright-kc-cricket-world-${world.worldIdentity.worldId}-s${world.currentSeasonNumber}.lcxxvi`
+    : `lord-penwright-kc-cricket-career-${from.getState()?.seasonId ?? "season"}.lcxxvi`;
 }
 
 /** The managed club of a listed career. Its row holds no names, so a club renamed in the career is given by the game's own name. */

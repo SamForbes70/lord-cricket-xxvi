@@ -53,7 +53,7 @@ test("back up all saves, then restore them one at a time here (replacing a chang
   const downloading = page.waitForEvent("download");
   await page.getByTestId("save-safety-backup").click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^lord-penwright-cricket-saves-.*\.lcxxvi-saves$/);
+  expect(download.suggestedFilename()).toMatch(/^lord-penwright-kc-cricket-saves-.*\.lcxxvi-saves$/);
   const file = test.info().outputPath(download.suggestedFilename());
   await download.saveAs(file);
   await expect(page.getByTestId("save-safety-backup-status")).toContainText(/Backup ready: 1 save and \d+ records?/, { timeout: 60_000 });

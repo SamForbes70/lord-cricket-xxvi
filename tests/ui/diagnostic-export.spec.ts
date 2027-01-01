@@ -27,7 +27,7 @@ for (const format of ["T20", "ODI", "RED_BALL"]) test(`${format} diagnostic requ
   await expect(preview).toContainText(calibrated ? `Match engine: ${calibrated.label} (${calibrated.model})` : "SYNTHETIC_ALPHA");
   const sha = await preview.locator("code").last().innerText();
   const [download] = await Promise.all([page.waitForEvent("download"), panel.getByRole("button", { name: "Download diagnostic" }).click()]);
-  expect(download.suggestedFilename()).toBe("lord-penwright-cricket-diagnostic.json");
+  expect(download.suggestedFilename()).toBe("lord-penwright-kc-cricket-diagnostic.json");
   const stream = await download.createReadStream(), chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const bytes = Buffer.concat(chunks), data = JSON.parse(bytes.toString("utf8"));

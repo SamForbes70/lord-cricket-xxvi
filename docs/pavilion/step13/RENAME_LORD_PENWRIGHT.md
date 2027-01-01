@@ -1,4 +1,10 @@
-# The game is now Lord Penwright Cricket 2027
+# The game is now Lord Penwright KC Cricket 2027
+
+**Update, 1 January 2027 (owner request 24).** The owner's words: "Did I mention that we are renaming the whole game 'Lord Penwright KC Cricket 2027'. Do the necessary for all appropriate changes that go with that."
+
+KC is added everywhere the table below gives the new name: screens, page titles, ground boards, downloads, zips, shortcuts and the Apps entry. In file names it is `lord-penwright-kc-cricket`, `Lord-Penwright-KC-Cricket` and `LordPenwrightKCCricket2027.exe`; the statistics label is Lord Penwright KC T20 League. Everything in "What stays, and why" still stays, so saves are found as before. No zip was sent to the owner under the name without KC, but it was on `main` for a day, so the installer also removes that name's shortcuts and program files. The rest of this page is the record of the first rename, as written on 31 December 2026.
+
+## The first rename: Lord Penwright Cricket 2027
 
 Plan and record for the rename (owner item 424, 31 December 2026). The owner's words: "Now a big Change than is cosmetic but important, The is changing its name to Lord Penwright Cricket 2027. With this you will need to do some planning and do the necessary edits throughout the game."
 
