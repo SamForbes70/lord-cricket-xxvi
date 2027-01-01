@@ -1,7 +1,7 @@
 import { MatchConditionDeltaSchema, type StagedRosterPack } from "@lcxxvi/contracts";
 import {
   TIERED_CAREER_DAY_STATE_VERSION, TieredCareerDayStateSchema,
-  type InternationalT20Calendar, type TieredCareerDayState, type TierSeasonSchedule,
+  type AnyInternationalT20Calendar, type TieredCareerDayState, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
 import { T20_CAREER_CONDITION_POLICY, T20_CAREER_TRAINING_POLICY } from "@lcxxvi/data";
 import { createStateHasher } from "./determinism.js";
@@ -37,7 +37,7 @@ export function createTieredCareerDayState(input: Readonly<{
   careerId: string;
   pack: StagedRosterPack;
   schedules: readonly [TierSeasonSchedule, TierSeasonSchedule, TierSeasonSchedule];
-  calendar: InternationalT20Calendar;
+  calendar: AnyInternationalT20Calendar;
 }>): TieredCareerDayState {
   const ids = input.pack.world.players.map((p) => p.playerId).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const startDate = input.schedules[0].startDate;
@@ -91,7 +91,7 @@ export function applyTieredMatchCondition(state: TieredCareerDayState, rawDelta:
 }
 
 /** Checks the state's hash and its binding to the season's schedules and calendar. */
-export function validateTieredCareerDayState(input: unknown, schedules: readonly TierSeasonSchedule[], calendar: InternationalT20Calendar): TieredCareerDayState {
+export function validateTieredCareerDayState(input: unknown, schedules: readonly TierSeasonSchedule[], calendar: AnyInternationalT20Calendar): TieredCareerDayState {
   const state = TieredCareerDayStateSchema.parse(input);
   assertTiered(hash(coreOf(state)) === state.stateSha256, "HASH_MISMATCH");
   assertTiered(JSON.stringify(state.tierScheduleSha256s) === JSON.stringify(schedules.map((s) => s.scheduleSha256)) && state.calendarSha256 === calendar.calendarSha256, "SEASON_BINDING");

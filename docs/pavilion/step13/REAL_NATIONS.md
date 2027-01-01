@@ -54,11 +54,11 @@ Nothing is looked up or guessed by name. In order:
 
 **Cases the data does not settle.** Rule 2 gave these a nation though their mark is not "local": 11 Big Bash League replacement players, 8 Big Bash League captains and 6 Indian Premier League captains. Their ids are in the pack under `unmarked`. The 103 players marked "Squad" in the Indian Premier League and the 120 in the Sheffield Shield carry no country mark either; the rule reads them as Indian and Australian.
 
-The two Brighton players under 18 keep their names as they are and have the nation of their club's competition like everyone else there. Selection for a nation starts at 18, so neither can be picked while younger.
+The two listed players who are under 18 in real life, `p273` and `p280`, stay as they are: their shown names, invented ratings and invented birth dates (1992 and 2003) are untouched. Rule 2 makes them Indian, so they can be picked like anyone else in the game, as they can for an invented nation now.
 
 ## Home-based players
 
-A nation with fewer than 30 club players as the career opens has a group of 16: at least 2 keepers and 7 who can bowl, core ratings no higher than 75. They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place.
+A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one aged 18 to 21 takes the place.
 
 They are not saved. Each follows from the pack, the career's seed and the season, so a reload gives the same people. Every invented name was checked against a register of 19,067 cricketers: no family name used is held there by anyone with the same first initial. That register is not in the repository.
 

@@ -28,3 +28,4 @@ export * from "./tiered-abilities.js";
 export * from "./tiered-club-captain-v3.js";
 export * from "./tiered-featured-v3.js";
 export * from "./tiered-reviews.js";
+export * from "./tiered-real-nations.js";
