@@ -1,3 +1,5 @@
+import { PlayerRates, PlayerScore, ScoreHelp } from "../world/ScoreBadge.js";
+import { totalsOf } from "./SquadNumbers.js";
 import { formatGameDate } from "./format.js";
 import type { Dispatch, SetStateAction } from "react";
 import {
@@ -34,9 +36,13 @@ export function ContractsScreen(props: ContractsScreenProps) {
     updateOfferDraft,
     openPlayer,
   } = props;
+  const known = new Map(displayWorld.players.map((p) => [p.playerId, p])), season = new Map(state.projection.players.map((s) => [s.playerId, s]));
+  const scored = (playerId: string) => <PlayerScore player={known.get(playerId)} />;
+  const rates = (playerId: string) => <PlayerRates sums={totalsOf(season.get(playerId))} label="This season" />;
   return (
         <section aria-labelledby="contracts-heading" data-testid="contracts-screen">
           <h2 id="contracts-heading">Contracts &amp; Recruitment</h2>
+          <ScoreHelp />
           {!economyState || !persistentWorld ? (
             <div className="career-panel">
               <p>
@@ -139,7 +145,7 @@ export function ContractsScreen(props: ContractsScreenProps) {
                               <tr key={offer.offerId} data-testid={`offer-row-${offer.offerId}`}>
                                 <td>R{offer.roundSubmitted}</td>
                                 <td>{service.teamName(offer.offeringTeamId)}</td>
-                                <td>{service.playerName(offer.playerId)}</td>
+                                <td><span className="score-name">{scored(offer.playerId)}{service.playerName(offer.playerId)}</span></td>
                                 <td>{offer.offerKind.replaceAll("_", " ")}</td>
                                 <td>
                                   ${offer.annualWageK}k/yr × {offer.termSeasons}y
@@ -263,6 +269,7 @@ export function ContractsScreen(props: ContractsScreenProps) {
                                 >
                                   {player.name}
                                 </button>
+                                {scored(player.playerId)} {rates(player.playerId)}
                               </td>
                               <td>{age ?? <NoValue />}</td>
                               <td>{roleLabel(player.role)}</td>
@@ -434,6 +441,7 @@ export function ContractsScreen(props: ContractsScreenProps) {
                                 >
                                   {fa.player.name}
                                 </button>
+                                <PlayerScore player={fa.player} /> {rates(fa.player.playerId)}
                                 <small>
                                   {fa.previousTeamId ? `Ex-${service.teamName(fa.previousTeamId)}` : "Unattached"}
                                 </small>

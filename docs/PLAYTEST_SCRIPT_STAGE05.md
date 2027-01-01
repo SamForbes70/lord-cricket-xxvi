@@ -34,7 +34,7 @@ Record the following measures verbatim during silent observation before asking d
 2. Ask the participant to prepare for Round 1 without coaching them on which controls to open.
 3. **Observe**:
    - Do they open **Pitch inspection** and **Pre-match tactical briefing**?
-   - Can they identify the surface profile (`Seam-leaning`, `Spin-leaning`, or `Balanced`), squad readiness/fatigue counts, and opponent recent results?
+   - Can they identify the surface profile (`Seam-leaning`, `Spin-leaning`, or `Balanced`), how many bowlers are picked, and opponent recent results?
    - Navigate to **Exhibition** (`/#exhibition`), switch grounds and formats (`T20` -> `ODI` -> `RED_BALL`), and ask them to pick an XI suited to a spin-leaning ground.
 4. **Debrief prompt**: *"What did the pre-match briefing tell you about this ground and your XI balance, and what did you change as a result?"*
 

@@ -162,11 +162,12 @@ test("Home leads with the player's match, answers every press at once and reads 
   // The picker shows what the Squad screen shows of the club's own players: role and ratings.
   const row = page.getByTestId("tiered-squad").locator("li").first();
   const id = (await row.getAttribute("data-testid"))!.replace("tiered-squad-", "");
+  await row.getByRole("button", { name: /^More about / }).click();
   const picker = await row.innerText();
   await page.getByTestId("tiered-nav-squad").click();
   const cells = page.getByTestId("tiered-squad-table").locator("tbody tr").filter({ has: page.locator(`#tiered-player-link-squad-${id}`) }).locator("td");
-  expect(picker).toContain(await cells.nth(0).innerText());
-  expect(picker).toContain(await cells.nth(3).innerText());
+  expect(picker).toContain(await cells.nth(1).innerText());
+  expect(picker).toContain(await cells.nth(4).innerText());
 
   // The club list's labels keep whole words on a line.
   for (const width of [1366, 390]) {

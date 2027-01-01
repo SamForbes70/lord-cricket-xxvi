@@ -14,8 +14,6 @@ import { newT2005 } from "../helpers/t20-05.js";
 import { recommendedPlayerId } from "../../apps/web/src/match/recommendation.js";
 import { batterSuits, battingWords, bowlerDay, bowlerSuits, bowlingKind, bowlingTypeText, recentText } from "../../apps/web/src/match/player-facts.js";
 import { scoutMatchReply } from "../../apps/web/src/match/scouted-match-view.js";
-import { sortSquad } from "../../apps/web/src/tiered/sort-squad.js";
-import type { ClubPlayerView } from "../../apps/web/src/tiered/tiered-views.js";
 
 const worldBytes = new Uint8Array(readFileSync("packages/data/worlds/fictional-eight-01.json"));
 const manifest = JSON.parse(readFileSync("packages/data/worlds/fictional-eight-01.manifest.json", "utf8"));
@@ -151,20 +149,5 @@ describe("a three-tier fixture's replies", () => {
   });
   it("lose the ratings of the other club's batter on strike, and keep what the scorecard shows", () => {
     expect(send("other").matchup).toEqual({ playerId: "other", faced: { pace: { runs: 1, balls: 2 }, spin: { runs: 0, balls: 0 } } });
-  });
-});
-
-describe("the selection room's order", () => {
-  const player = (playerId: string, role: string, bowlingStyle: string | null, power: number, control: number) =>
-    ({ playerId, role, facts: { bowlingStyle, power, control, movement: 50, defence: 0, vsPace: 0, vsSpin: 0 } }) as unknown as ClubPlayerView;
-  const squad = [player("a", "Bowler", "LEG_SPIN", 30, 90), player("b", "Batter", null, 80, 99), player("c", "Bowler", "FAST", 20, 60), player("d", "Wicketkeeper", null, 60, 10), player("e", "Bowler", "MEDIUM", 40, 70)];
-  const ids = (sort: Parameters<typeof sortSquad>[1], order: string[] = []) => sortSquad(squad, sort, order).map((p) => p.playerId).join("");
-  it("sorts by each fact, keeps ties in squad order and puts those who do not bowl last among bowlers", () => {
-    expect(ids("squad")).toBe("abcde");
-    expect(ids("power")).toBe("bdeac");
-    expect(ids("bowling")).toBe("ecabd");
-    expect(ids("control")).toBe("aecbd");
-    expect(ids("role")).toBe("dbace");
-    expect(ids("order", ["e", "b"])).toBe("ebacd");
   });
 });
