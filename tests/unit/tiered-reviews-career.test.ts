@@ -156,18 +156,19 @@ describe("a world state V27 career", () => {
     const drop = new Set(["worldStateVersion", "stateSha256", "openingStateSha256", "matchesBefore", "owedBlock", "seasonStateVersion", "seasonStateSha256", "modelId", "modelHash"]);
     const body = (state: object) => JSON.stringify(state, (key, value: unknown) => (drop.has(key) ? undefined : value));
     // With invented names the two are the same career. With the default names V27 has the thirteen named cricketers as well
-    // (owner request 20), so only their thirteen places, and a reserve keeper Tone Baley relieves, may differ.
+    // (owner request 20), so only their thirteen places, a reserve keeper Tone Baley relieves, and the two places of the star who moved from
+    // Hobart to Brighton (owner decision, 1 January 2027) may differ.
     expect(body(make(PERSISTENT_WORLD_STATE_V27_VERSION, false).state)).toBe(body(make(PERSISTENT_WORLD_STATE_V26_VERSION, false).state));
     const players = (c: typeof career) => (c.state as never as { lifecycle: { activeWorld: { players: { playerId: string }[] } } }).lifecycle.activeWorld.players;
     const placed = (c: typeof career) => (c.state as never as { featuredPlayers: { players: { playerId: string }[] } }).featuredPlayers.players.map((p) => p.playerId);
-    expect(placed(career).slice(0, 9)).toEqual(placed(old));
+    expect(placed(career).slice(0, 9)).toEqual(placed(old).map((id) => (id === "p059" ? "p465" : id)));
     // `provenance` names the hash of the whole starting world, so it is another one for everybody.
     const self = (p: object) => canonicalJson({ ...p, provenance: null });
     const others = new Map(players(old).map((p) => [p.playerId, self(p)]));
     const differ = players(career).filter((p) => others.get(p.playerId) !== self(p)).map((p) => p.playerId);
     expect(placed(career).slice(9).every((id) => differ.includes(id))).toBe(true);
     const reserves = new Set<string>(TIERED_ABILITIES.reserveKeepers.map((k) => k.playerId));
-    expect(differ.filter((id) => !placed(career).includes(id) && !reserves.has(id))).toEqual([]);
+    expect(differ.filter((id) => !placed(career).includes(id) && !reserves.has(id))).toEqual(["p059"]);
     const matches = completionsOf(first.state);
     expect(matches.length).toBeGreaterThan(5);
     for (const c of matches) expect(c.completionVersion).toBe("LC_T20_TIER_MATCH_COMPLETION_V4");
