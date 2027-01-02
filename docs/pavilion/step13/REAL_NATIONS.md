@@ -50,7 +50,7 @@ Nothing is looked up or guessed by name. In order:
 1. A country marked beside the player in the name list is their nation.
 2. Otherwise the country of the competition their club is listed in: Australia for the Big Bash League, the Sheffield Shield, the second eleven and Brighton; India for the Indian Premier League. The first and last of those competitions mark their overseas players, which is why an unmarked player is read as local. [Inference]
 3. The five from Sri Lanka and Afghanistan keep their own country. They play no internationals and are never given another nation.
-4. The stars, guests and named cricketers have no nationality in the data. They count as Australian. [Inference]
+4. The 22 stars, guests and named cricketers have no nationality in the data. The owner shared them among the eight (item 446), and the pack names each one's nation: see "Built" at the end.
 
 **Cases the data does not settle.** Rule 2 gave these a nation though their mark is not "local": 11 Big Bash League replacement players, 8 Big Bash League captains and 6 Indian Premier League captains. Their ids are in the pack under `unmarked`. The 103 players marked "Squad" in the Indian Premier League and the 120 in the Sheffield Shield carry no country mark either; the rule reads them as Indian and Australian.
 
@@ -58,7 +58,7 @@ The two listed players who are under 18 in real life, `p273` and `p280`, stay as
 
 ## Home-based players
 
-A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. Their usual level is 67, 66, 67, 65, 63, 62, 61 and 60 in the order of the ranking (first set at 65 to 69, which put Pakistan's thirteen invented players above India). They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one turning 19 to 21 that year takes the place. One place in every group is always held by someone of that age, who leaves at 22, so there is always a player aged 18 to 21 on both naming days and never anyone under 18. (As first built, one group in six had nobody of that age.)
+A nation with fewer than 30 club players as a season opens has a group of 16: 2 keepers and 8 who can bowl, core ratings no higher than 75. Their usual level is 67, 66, 67, 65, 63, 65, 60 and 61 in the order of the ranking (first set at 65 to 69, which put Pakistan's thirteen invented players above India). They belong to no club, so they have no wage, auction, club statistics or tiredness, and a club that looks for them will not find them. A player leaves the group at 34 to 38 and one turning 19 to 21 that year takes the place. One place in every group is always held by someone of that age, who leaves at 22, so there is always a player aged 18 to 21 on both naming days and never anyone under 18. (As first built, one group in six had nobody of that age.)
 
 They are not saved. Each follows from the pack, the career's seed and the season, so a reload gives the same people. Every invented name was checked against a register of 19,067 cricketers: no family name used is held there by anyone with the same first initial. That register is not in the repository.
 
@@ -77,7 +77,7 @@ Real country names, two plain colours each, and an emblem drawn in code for the 
 
 ## Results
 
-Measured on 1 January 2027 at the numbers above, with `nations-measure.ts`, `nations-summary.ts` and `nations-spread.ts` in `scripts/step13/careers`. Raw rows are not committed.
+Measured on 1 January 2027, before the 22 were shared and with home-based levels of 67, 66, 67, 65, 63, 62, 61 and 60, with `nations-measure.ts`, `nations-summary.ts` and `nations-spread.ts` in `scripts/step13/careers`. Raw rows are not committed.
 
 **Six seasons of one V28 career** (seed `lcxxvi-nations-02`, computer plays everything):
 
@@ -173,4 +173,52 @@ Home-based levels by ranking place (India and Australia have no group, so their 
 - **(e) was not played on careers 1 to 4.** Tried on the tuning careers only, with no stars and at most 5 or at most 3 tier 1 players a squad: both missed.
 - **(f) is the only arm that passes E1 to E4.** In a career's order of ability, the 22 go to: India, England, New Zealand, South Africa, West Indies, Bangladesh, Pakistan, Australia, India, England, Pakistan, Bangladesh, South Africa, England, India, Australia, England, West Indies, Bangladesh, South Africa, India, England.
 
-**Recommended: (f), if the owner agrees** that these invented cricketers may play for different countries. It changes no rating, club or name. Until then nothing but the young player's place is in the code, and Australia still wins about 99%. E5 must be measured on (f) before it is built in.
+**Recommended: (f), if the owner agrees** that these invented cricketers may play for different countries. It changes no rating, club or name. The owner agreed on 1 January 2027.
+
+## Built: the 22 shared (item 446)
+
+| Nation | Who |
+| --- | --- |
+| India | Paul Bracewell, Drew Yodel, Scott Headbutt, Callum Haggis |
+| England | Alex Forbes, Neil Newton, Jimmy Temple, Regenald Kemp, Richard Atkins |
+| Australia | Mark Bryn, Andrew Yoland |
+| New Zealand | Julian Penwright |
+| South Africa | Wade Taylor, Stan McDougal, Bobby Dazzler |
+| Pakistan | Craze Parnham, John Elias |
+| West Indies | Sam Forbes, Chris Thommo |
+| Bangladesh | Lachlan Stuart, Gene Pahiry, Tone Baley |
+
+It is the order of ability above with every tie settled once, so each has the same nation in every career. It is in the pack, which a career names by its hash. No rating, club or name changed.
+
+**First squads, 16 matches a pairing and career** (`nations-spread.ts`, as arms (a) to (f)). Careers 5 to 8 had no part in choosing the split or the levels.
+
+| Nation | Careers 1 to 4 | Careers 5 to 8, unseen | All eight |
+| --- | --- | --- | --- |
+| India | 51.1% | 54.0% | 52.6% |
+| England | 45.1% | 54.6% | 49.8% |
+| Australia | 64.1% | 59.5% | 61.8% |
+| New Zealand | 51.3% | 48.1% | 49.7% |
+| South Africa | 54.5% | 49.6% | 52.0% |
+| Pakistan | 41.6% | 40.2% | 40.9% |
+| West Indies | 47.9% | 46.1% | 47.0% |
+| Bangladesh | 44.4% | 48.0% | 46.2% |
+| **E1** strongest, 60 to 75% | PASS 64.1% | FAIL 59.5%, more even than the mark asks | PASS 61.8% |
+| **E2** weakest, 30% or more | PASS 41.6% | PASS 40.2% | PASS 40.9% |
+| **E3** widest pairing of the five, 80% or less | PASS 68.8% | PASS 66.4% | PASS 64.5% |
+| **E4** club players ahead of home-based | PASS | FAIL, England, 66.9 against 67.0 | PASS |
+
+117 of 7,168 innings ended under 60. Nothing was tuned after careers 5 to 8 were seen.
+
+**E5, and six seasons of one career** (seed `lcxxvi-nations-02`, computer plays everything): PASS. No squad was under 13, and every club had at least 14 players available.
+
+| Target | Result |
+| --- | --- |
+| At most 6 away from one club in a window | PASS, 6 |
+| 1.5 to 4 nations change place a season | PASS, 2.5 |
+| First beats eighth 60 to 85% | PASS, 67%, but only 3 matches |
+| A season under 150 s of processor time | FAIL, up to 249 s on a busy machine. Not caused by the sharing, as far as V27's 207 s on a busy machine shows [Inference] |
+| Nations that led the ranking | India, then Australia |
+
+Australia won 27 of 36 there, 75%, and ended first; India won 22, West Indies 19, New Zealand, South Africa and Bangladesh 17 each, Pakistan 11 and England 9. One career is too few matches to judge a nation by.
+
+NOT RUN: twenty seasons, and the import under 768 MiB of memory.

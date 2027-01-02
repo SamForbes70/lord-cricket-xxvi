@@ -970,6 +970,11 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 442. **Brighton and the adult tuning merge,** each once every check passes.
 443. **The Brighton balance is accepted as measured** ([the figures](../pavilion/step13/BRIGHTON_DADS_AND_LADS.md)). Tier 2's lead over tier 3 falls by 2.95 points against a limit of 3, and the range measured (2.39 to 3.51) crosses it. Item 344 still looks at that gap after the playtest.
 
+## Real nations (1 January 2027)
+
+445. **Real nations go in the 9 January playtest.** The owner said no to leaving them out.
+446. **The 22 stars, guests and named cricketers are shared among the eight nations** ("yes, share the 22 cricketers among the countries"). Until now all 22 counted as Australian, and Australia won 99.8% of its matches. Who plays for whom is in [the real nations page](../pavilion/step13/REAL_NATIONS.md).
+
 ## Still with the owner
 
 - Approval of the design as a whole, through its pull request ([ADR 050](ADR-050-MULTI-TIER-WORLD-AND-INTERNATIONALS.md), Proposed), and the later revisit of N6 with the stage 5 20-season soak's measurements (item 27). Cash use was decided in the eleventh answer (items 51 and 52); no cash ceiling (item 81).

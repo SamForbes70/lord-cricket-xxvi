@@ -148,7 +148,8 @@ test("the three-tier screens show tables, results, internationals, duty, profile
   expect(window1Archive.every((t) => t === "Kept in this save" || t === "Ball-by-ball not kept for this match")).toBe(true);
   const squads = page.getByTestId("tiered-squad-nation");
   await expect(squads).toHaveCount(8);
-  for (const summary of await squads.locator("summary").allInnerTexts()) expect(summary).toMatch(/, window 1: (13 players|1[12] players \(short squad\))/);
+  // Thirteen and, between real nations, a junior.
+  for (const summary of await squads.locator("summary").allInnerTexts()) expect(summary).toMatch(/, window 1: (1[34] players|1[12] players \(short squad\))/);
   const withUser = squads.filter({ hasText: "with your players" });
   expect(await withUser.count()).toBeGreaterThan(0);
   // A squad opens from the keyboard.
