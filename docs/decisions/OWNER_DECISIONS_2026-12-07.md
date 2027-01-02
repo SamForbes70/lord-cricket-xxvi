@@ -969,6 +969,7 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 441. **Seven tame older lines are replaced or cut,** one of them with "Bloody hell!". They change only while the setting "Adult humour" is on. One is worded differently from the list the owner saw: the line for three wickets in a row spoke to the bowler, who may be under 18, so it is now about the commentator.
 442. **Brighton and the adult tuning merge,** each once every check passes.
 443. **The Brighton balance is accepted as measured** ([the figures](../pavilion/step13/BRIGHTON_DADS_AND_LADS.md)). Tier 2's lead over tier 3 falls by 2.95 points against a limit of 3, and the range measured (2.39 to 3.51) crosses it. Item 344 still looks at that gap after the playtest.
+444. **"Bugger" is recorded again in Barney's two shouted lines,** because the voice lost its middle after a shout ("try it again"). The owner heard five tries and left the choice to us ("you pick, and leave Dot and Horrie alone", 2 January 2027). Try One is used for "Nothing! Bugger all!" and "Three in a row! Bugger me!". Dot's and Horrie's recordings stay as they are.
 
 ## Real nations (1 January 2027)
 
