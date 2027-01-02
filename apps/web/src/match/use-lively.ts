@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CommentaryEntry, Format } from "@lcxxvi/contracts";
 import type { ColourExchange, LivelyCommentary } from "./lively-talk.js";
+import { adultHumour, watchAdultHumour } from "../adult-humour.js";
 import { readMatchDisplayNames } from "../tiered/display-names.js";
 import { heardBefore, markHeard } from "./heard-lines.js";
 import { atHandFor } from "./voices-at-hand.js";
@@ -41,13 +42,13 @@ export function useHeard(source: TalkSource, exchanges: readonly (ColourExchange
 export const heardAloud = (source: TalkSource, exchange: ColourExchange): void => markHeard(playing(source), [exchange.lineKey]);
 
 let loaded: Lively | null = null;
-let latest: { source: TalkSource; spoken: boolean; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
+let latest: { source: TalkSource; spoken: boolean; adult: boolean; lively: LivelyCommentary; exchanges: ReadonlyMap<number, ColourExchange> } | null = null;
 
-function exchangesOf(lively: Lively, source: TalkSource, spoken: boolean): ReadonlyMap<number, ColourExchange> {
+function exchangesOf(lively: Lively, source: TalkSource, spoken: boolean, adult: boolean): ReadonlyMap<number, ColourExchange> {
   const { entries, format, matchKey, names, drawn } = source, before = latest?.source;
-  if (before && latest!.spoken === spoken && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
-  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn, spoken, brighton: readMatchDisplayNames(matchKey)?.brighton, ...(entries.length > 0 ? { heard: heardBefore(playing(source)), atHand: atHandFor(playing(source), entries.at(-1)!.sequence) } : {}) });
-  latest = { source, spoken, lively: talk, exchanges: new Map(talk.exchanges) };
+  if (before && latest!.spoken === spoken && latest!.adult === adult && before.entries === entries && before.names === names && before.format === format && before.matchKey === matchKey && before.drawn === drawn) return latest!.exchanges;
+  const talk = lively.continueLivelyCommentary(latest?.lively ?? null, entries, { format, matchKey, playerNames: Object.values(names), drawn, spoken, adult, brighton: readMatchDisplayNames(matchKey)?.brighton, ...(entries.length > 0 ? { heard: heardBefore(playing(source)), atHand: atHandFor(playing(source), entries.at(-1)!.sequence) } : {}) });
+  latest = { source, spoken, adult, lively: talk, exchanges: new Map(talk.exchanges) };
   return latest.exchanges;
 }
 
@@ -55,6 +56,7 @@ function exchangesOf(lively: Lively, source: TalkSource, spoken: boolean): Reado
 export function useLively(wanted: boolean, { entries, format, matchKey, names, drawn }: TalkSource): Talk | null {
   const [lively, setLively] = useState<Lively | null>(loaded);
   const spoken = useSyncExternalStore(watchVoices, voicesWanted, voicesWanted);
+  const adult = useSyncExternalStore(watchAdultHumour, adultHumour, adultHumour);
   useEffect(() => {
     if (!wanted || lively) return undefined;
     let live = true;
@@ -73,11 +75,11 @@ export function useLively(wanted: boolean, { entries, format, matchKey, names, d
     if (!wanted || !lively) return null;
     // The talk is decoration: if it ever fails, the feed carries on without it.
     try {
-      return { exchanges: exchangesOf(lively, { entries, format, matchKey, names, drawn }, spoken), speakers: lively.SPEAKERS };
+      return { exchanges: exchangesOf(lively, { entries, format, matchKey, names, drawn }, spoken, adult), speakers: lively.SPEAKERS };
     } catch (error) {
       console.error("Lively commentary stopped", error);
       latest = null;
       return null;
     }
-  }, [wanted, lively, entries, format, matchKey, names, drawn, spoken]);
+  }, [wanted, lively, entries, format, matchKey, names, drawn, spoken, adult]);
 }

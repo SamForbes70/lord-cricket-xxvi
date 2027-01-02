@@ -50,6 +50,12 @@ RESPELLED = {
 }
 # Where no spelling gives the sound, the sounds themselves: as the voice has them, and as they should be.
 RESOUNDED = {"pahˈiəɹi": "pahˈiːɹi"}
+# Said straight after a shout, "bugger" loses its middle: the two halves are recorded apart and joined. The owner left the
+# choice among five tries to us; this is the first (item 444).
+APART = {
+    "Nothing! Bugger all!": ("nˈʌθɪŋ!", "bˈʌɡəɹ ˈɔːl!"),
+    "Three in a row! Bugger me!": ("θɹˈiː ˌɪnɐ ɹˈəʊ!", "bˈʌɡə mˌiː!"),
+}
 
 
 def said(text):
@@ -57,6 +63,11 @@ def said(text):
     for page, voice in RESPELLED.items():
         text = text.replace(page, voice)
     return re.sub(r"\b[A-Z]{2,}\b", lambda m: m.group(0).capitalize(), text)
+
+
+def trimmed(audio, rate):
+    heard = np.flatnonzero(np.abs(audio) > 0.01)
+    return audio[max(0, heard[0] - rate // 50): heard[-1] + rate // 12]
 
 
 def main():
@@ -76,9 +87,12 @@ def main():
             sounds = kokoro.tokenizer.phonemize(text, "en-gb")
             for wrong, right in RESOUNDED.items():
                 sounds = sounds.replace(wrong, right)
-        audio, rate = kokoro.create(sounds or text, voice=voice, speed=speed, lang="en-gb", is_phonemes=sounds is not None)
-        heard = np.flatnonzero(np.abs(audio) > 0.01)
-        audio = audio[max(0, heard[0] - rate // 50): heard[-1] + rate // 12]
+        pieces = APART.get(speech["text"], (sounds or text,))
+        by_sound, said_so = sounds is not None or speech["text"] in APART, []
+        for piece in pieces:
+            audio, rate = kokoro.create(piece, voice=voice, speed=speed, lang="en-gb", is_phonemes=by_sound)
+            said_so += [trimmed(audio, rate), np.zeros(rate // 12, np.float32)]
+        audio = trimmed(np.concatenate(said_so), rate) if len(pieces) > 1 else said_so[0]
         level = np.sqrt(np.mean(audio[np.abs(audio) > 0.01] ** 2))
         audio = np.tanh(audio * loud / level * 1.0)
         audio = audio * min(1, 0.9 / np.abs(audio).max())

@@ -219,6 +219,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const reportPanel = report ? (
     <MatchReportPanel
       report={report}
+      seasonNumber={persistentWorld?.currentSeasonNumber ?? 1}
       open={reportOpen}
       onClose={() => { writeReportSeen(reportKey); setClosedReports((keys) => [...keys, reportKey]); setReopened(null); }}
       onOpen={() => setReopened(reportKey)}

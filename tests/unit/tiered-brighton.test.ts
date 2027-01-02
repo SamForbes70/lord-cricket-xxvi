@@ -213,18 +213,18 @@ describe("the Brighton lines", () => {
     match.names[ids[0]] = "Julian Penwright"; match.names[ids[1]] = "Harry Penwright";
     return { match, ids, feed: feedFor(match) };
   });
-  const talkOf = (m: (typeof matches)[number], adult: boolean | null, club = true) => {
+  const talkOf = (m: (typeof matches)[number], adult: boolean | null, club = true, humour = false) => {
     const brighton: BrightonTalk = { club, redheads: adult === null ? [] : m.ids.map((id) => ({ id, name: m.match.names[id]!, adult })) };
-    return projectLivelyCommentary(m.feed, { ...contextFor(m.match), brighton });
+    return projectLivelyCommentary(m.feed, { ...contextFor(m.match), brighton, adult: humour });
   };
 
   it("are about a redhead only when that person is part of the ball, and never twice in a match", () => {
     const kinds = new Set<string>();
     for (const m of matches) {
-      const talk = talkOf(m, true), said = [...talk].filter(([, x]) => x.kind.startsWith("red.") || x.kind.startsWith("bright."));
+      const talk = talkOf(m, true, true, true), said = [...talk].filter(([, x]) => x.kind.startsWith("red.") || x.kind.startsWith("bright."));
       expect(new Set(said.map(([, x]) => x.lineId)).size).toBe(said.length);
       expect(said.filter(([, x]) => x.kind === "red.cheeky").length).toBeLessThanOrEqual(4);
-      expect([...talkOf(m, true)]).toEqual([...talk]);
+      expect([...talkOf(m, true, true, true)]).toEqual([...talk]);
       for (const [sequence, x] of said) {
         kinds.add(x.kind);
         if (!x.kind.startsWith("red.")) continue;
@@ -253,7 +253,7 @@ describe("the Brighton lines", () => {
       const alone = { ...match, names: { ...match.names, [ids[1]]: "Harry Somebody" } };
       for (const [how, who, m, entries] of [["one", [ids[0]], alone, feedFor(alone)], ["both", ids, match, feed]] as const) {
         const brighton: BrightonTalk = { club: true, redheads: who.map((id) => ({ id, name: m.names[id]!, adult: true })) };
-        for (const x of projectLivelyCommentary(entries, { ...contextFor(m), spoken: true, brighton }).values()) {
+        for (const x of projectLivelyCommentary(entries, { ...contextFor(m), spoken: true, adult: true, brighton }).values()) {
           if (!/^(red|bright)\./.test(x.kind)) continue;
           expect(recorded(x.speeches), x.lineId).toBe(true);
           if (x.kind !== "red.cheeky") continue;
@@ -267,7 +267,13 @@ describe("the Brighton lines", () => {
   });
 
   it("are never below the belt about anyone under 18", () => {
-    const kinds = matches.flatMap((m) => [...talkOf(m, false).values()].map((x) => x.kind));
+    const kinds = matches.flatMap((m) => [...talkOf(m, false, true, true).values()].map((x) => x.kind));
+    expect(kinds).not.toContain("red.cheeky");
+    expect(kinds.some((kind) => kind.startsWith("red."))).toBe(true);
+  });
+
+  it("are never below the belt with Adult humour switched off, and the red hair stays", () => {
+    const kinds = matches.flatMap((m) => [...talkOf(m, true).values()].map((x) => x.kind));
     expect(kinds).not.toContain("red.cheeky");
     expect(kinds.some((kind) => kind.startsWith("red."))).toBe(true);
   });

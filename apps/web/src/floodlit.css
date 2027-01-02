@@ -524,6 +524,7 @@ body .captain-station .field-read { color: var(--fl-muted); }
 .title-sound-question-text { min-width: 0; flex: 1 1 18rem; }
 .title-sound-question h2 { margin: 0; font-size: 1rem; }
 .title-sound-question p { margin: 2px 0 0; font-size: 0.9rem; }
+.title-adult-notice + h2 { margin-top: 6px; }
 .title-sound-question-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) {
   .title-screen, .career-shell, [data-testid="scenarios-screen"], [data-testid="tournaments-screen"], .broadcast-stage { animation: fl-fade-in 0.3s ease-out both; }
