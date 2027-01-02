@@ -59,7 +59,7 @@ describe("acceptance scopes", () => {
     expect(() => unitScopeFiles("core")).toThrow("NOT_A_UNIT_SCOPE");
   });
   it("runs every UI spec file once per browser in whole-file legs, and each later suite once, with unchanged limits", () => {
-    expect(BROWSER_LEGS).toEqual({ chromium: ["chromium-1", "chromium-2"], firefox: ["firefox-1", "firefox-2"] });
+    expect(BROWSER_LEGS).toEqual({ chromium: ["chromium-1", "chromium-2", "chromium-3", "chromium-4"], firefox: ["firefox-1", "firefox-2", "firefox-3", "firefox-4"] });
     expect(full.find(step => step.name === "match-ui")!.timeoutMs).toBe(8_400_000);
     for (const browser of ["chromium", "firefox"]) {
       const other = browser === "chromium" ? "firefox" : "chromium", seen: string[] = [], later: string[] = [];
@@ -81,7 +81,7 @@ describe("acceptance scopes", () => {
       expect(seen).toHaveLength(uiSpecFiles().length); expect(seen.sort()).toEqual(uiSpecFiles());
       expect(later).toEqual([...BROWSER_SUITES].filter(name => name !== "match-ui"));
     }
-    for (const index of [0, 1]) expect(uiScopeFiles(BROWSER_LEGS["firefox"]![index]!)).toEqual(uiScopeFiles(BROWSER_LEGS["chromium"]![index]!));
+    for (let index = 0; index < UI_SHARDS; index++) expect(uiScopeFiles(BROWSER_LEGS["firefox"]![index]!)).toEqual(uiScopeFiles(BROWSER_LEGS["chromium"]![index]!));
     expect(() => scopeSteps(full, "firefox-1", [])).toThrow("ACCEPTANCE_UI_FILES");
     expect(() => uiScopeFiles("core")).toThrow("NOT_A_BROWSER_SCOPE");
   });
@@ -97,7 +97,7 @@ describe("acceptance scopes", () => {
     // The last leg's suites after match-ui count towards its time; the legs stay within 5% of each other.
     const seconds = partitionUiFiles(uiSpecFiles(), weights).map(group => group.seconds);
     expect(Math.max(...seconds) / Math.min(...seconds)).toBeLessThan(1.05);
-    expect(partitionUiFiles(["tests/ui/a.spec.ts"], { defaultSeconds: 1, laterSuitesSeconds: 5 }).map(group => group.seconds)).toEqual([1, 5]);
+    expect(partitionUiFiles(["tests/ui/a.spec.ts"], { defaultSeconds: 1, laterSuitesSeconds: 5 }).map(group => group.seconds)).toEqual([1, 0, 0, 5]);
   });
   it("reads the spec files a Playwright report ran, and names missing, unknown and duplicated files", () => {
     const ran = (file: string, results = [{ status: "passed" }]) => ({ file, specs: [{ file, tests: [{ results }] }] });
@@ -117,14 +117,14 @@ describe("acceptance scopes", () => {
   it("parses arguments strictly and keeps the owner-PC gate to a full run", () => {
     expect(parseAcceptanceArguments([]).scope).toBe("all");
     expect(parseAcceptanceArguments(["--skip-install", "--scope=firefox-2"])).toEqual({ flags: new Set(["--skip-install"]), scope: "firefox-2" });
-    for (const args of [["--scope=webkit"], ["--scope=firefox"], ["--scope=firefox-3"], ["--scope=core", "--scope=core"], ["--plan", "--plan"], ["--unknown"]]) expect(() => parseAcceptanceArguments(args)).toThrow("UNKNOWN_OR_DUPLICATE_ACCEPTANCE_ARGUMENT");
+    for (const args of [["--scope=webkit"], ["--scope=firefox"], ["--scope=firefox-5"], ["--scope=core", "--scope=core"], ["--plan", "--plan"], ["--unknown"]]) expect(() => parseAcceptanceArguments(args)).toThrow("UNKNOWN_OR_DUPLICATE_ACCEPTANCE_ARGUMENT");
     expect(() => parseAcceptanceArguments(["--owner-pc", "--scope=core"])).toThrow("OWNER_PC_REQUIRES_FULL_SCOPE");
     expect(parseAcceptanceArguments(["--owner-pc"]).scope).toBe("all");
     expect(spawnSync(process.execPath, ["scripts/owner-acceptance.mjs", "--plan", "--owner-pc", "--scope=chromium-1"]).status).not.toBe(0);
     expect(ACCEPTANCE_SCOPES).toEqual(["all", ...SPLIT_SCOPES]);
   });
   it("matches the hosted workflow's legs and keeps the windows-browser-acceptance check name", () => {
-    expect(SPLIT_SCOPES).toEqual(["core", "unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "chromium-1", "chromium-2", "firefox-1", "firefox-2"]);
+    expect(SPLIT_SCOPES).toEqual(["core", "unit-1", "unit-2", "unit-3", "unit-4", "unit-5", "chromium-1", "chromium-2", "chromium-3", "chromium-4", "firefox-1", "firefox-2", "firefox-3", "firefox-4"]);
     const workflow = readFileSync(".github/workflows/verify.yml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
     expect(workflow).toContain(`scope: [${SPLIT_SCOPES.join(", ")}]`);
     expect(workflow).toContain("run: node scripts/owner-acceptance.mjs --skip-install --scope=${{ matrix.scope }}");

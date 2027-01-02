@@ -35,7 +35,7 @@ const steps = [
   // Raised to 100 minutes by owner direction (20 November 2026: "fix the CI time budget").
   // Raised to 140 minutes by owner direction (24 November 2026): with the Pavilion specs a green run reached test 218 of
   // 228 at the 100-minute limit on a slow runner (run 45408625785).
-  // Hosted Windows CI runs this step in two legs per browser, each on its own spec files under this same limit
+  // Hosted Windows CI runs this step in four legs per browser, each on its own spec files under this same limit
   // (docs/pavilion/ci/CI_SPLIT_BROWSER_LEGS.md); a full run, as on the owner's PC, runs it whole.
   { name: "match-ui", timeoutMs: 8_400_000, networkDiagnostics: { port: 4180 }, args: ["exec", "--", "playwright", "test", "--config=playwright.ui.config.ts", "--reporter=list,json", `--output=${directory}/ui`, "--trace=retain-on-failure"], report: "match-ui.json" },
   { name: "career", networkDiagnostics: { port: 4173 }, args: ["exec", "--", "playwright", "test", "--config=playwright.m6g.portable.config.ts", "--reporter=list,json", `--output=${directory}/career`, "--trace=retain-on-failure"], report: "career.json" },
