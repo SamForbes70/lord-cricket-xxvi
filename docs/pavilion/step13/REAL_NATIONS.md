@@ -229,7 +229,7 @@ Australia won 27 of 36 there, 75%, and ended first; India won 22, West Indies 19
 | 60 s after | 653, 640 MiB: PASS | 647, 619 MiB: PASS |
 | 3 s after, offline copy blocked | 769, 759 MiB | NOT RUN |
 
-Every import succeeded. The excess is there without real nations, and most of it goes once the page has settled; the first launch is still storing the offline copy then. [Inference] How much real nations adds in the first seconds is not clear from three runs each. An import took about 33 s against 28 s. This is a fault of the game as it stands, for its own piece of work.
+Every import succeeded. The excess is there without real nations, and most of it goes once the page has settled; the first launch is still storing the offline copy then. [Inference] How much real nations adds in the first seconds is not clear from three runs each. An import took about 33 s against 28 s. This is a fault of the game as it stands, for its own piece of work. It was found and dealt with on 2 January 2027: docs/pavilion/step13/IMPORT_MEMORY.md.
 
 The five-season career also saved, closed, reopened, exported, imported and played on the same: PASS. `v26-goldens.ts`: PASS, the same bytes.
 

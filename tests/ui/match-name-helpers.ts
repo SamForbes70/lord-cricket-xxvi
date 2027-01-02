@@ -26,21 +26,23 @@ export async function matchNamed(page: Page, token: string, format?: "ODI" | "RE
 
 /**
  * Bowls the next ball with the keyboard. A replay can open between the button taking the keyboard and the press: Enter
- * then skips the replay (or the umpire's film) and bowls nothing, as it should. Only then is it pressed again, once the replay has gone.
+ * then skips the replay (or the umpire's film) and bowls nothing, as it should. Or a film opens as the button is given the keyboard and
+ * `acceptReviews` skips it at once: the keyboard is then back on the heading, and the press reaches no button. Only in those cases, where
+ * the press cannot have bowled, is it pressed again, once the replay has gone.
  */
 export async function pressNextDelivery(page: Page): Promise<void> {
   const next = page.locator("#decision").getByRole("button", { name: "Next delivery", exact: true }), said = page.getByTestId("match-announcer"), scene = page.locator("[data-testid=scene], [data-testid=review-show]");
   const before = (await said.textContent()) ?? "";
   for (let tries = 0; tries < 3; tries += 1) {
     await next.focus();
-    const skips = await page.evaluateHandle(() => {
-      const seen = { scene: false };
+    const press = await page.evaluateHandle(() => {
+      const seen = { missed: false };
       // The scene takes the press for itself, and may already have gone by the time this hears of it.
-      window.addEventListener("keydown", (e) => { seen.scene = e.defaultPrevented || document.querySelector("[data-testid=scene], [data-testid=review-show]") !== null; }, { capture: true, once: true });
+      window.addEventListener("keydown", (e) => { seen.missed = e.defaultPrevented || document.querySelector("[data-testid=scene], [data-testid=review-show]") !== null || !(e.target as Element).closest("#decision button"); }, { capture: true, once: true });
       return seen;
     });
     await page.keyboard.press("Enter");
-    if (!(await skips.evaluate((seen) => seen.scene))) break;
+    if (!(await press.evaluate((seen) => seen.missed))) break;
     await expect(scene).toHaveCount(0);
   }
   await expect(said).not.toHaveText(before, { timeout: 30_000 });
