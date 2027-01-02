@@ -70,3 +70,23 @@ No Firefox run on the slowest CPU finished with all 245 tests; scaled for the 13
 ## Refreshing the weights
 
 When one leg grows much slower than the other, take `match-ui.json` from recent `windows-browser-acceptance-<leg>` artifacts, add up the test durations per spec file, scale the runs to a common total (runner CPUs differ by up to 1.6 times) and write the mean of both browsers. If a leg nears its limit, raise `UI_SHARDS` in `scripts/acceptance-scope.mjs` and add the legs to `verify.yml`; a unit test keeps the two in step.
+
+## Four legs per browser, 2 January 2027
+
+Branch `ci/more-browser-parts`. The text above describes the first split, into two legs. Everything in it still holds, except that each browser now has four legs (`UI_SHARDS = 4`) and the later suites run in the fourth.
+
+**Why.** In verify run 53256344004 (job 164925016402, `f75b267`, `main`) the 140-minute limit stopped `firefox-1`. Every test that had finished had passed; the rest of that leg's tests were not run. The suite had grown from 113 spec files to 142. `match-ui` minutes in the other recent runs:
+
+| Run | `chromium-1` | `chromium-2` | `firefox-1` | `firefox-2` |
+| --- | --- | --- | --- | --- |
+| 53207791281 | 114.5 | 112.9 | 131.2 | 126.7 |
+| 53242769276 | 98.9 | 104.7 | 125.0 | 122.5 |
+| 53242949954 | 82.0 | 83.4 | 114.0 | 100.0 |
+| 53256597714 | 121.7 | 87.2 | 122.3 | 102.3 |
+| 53259107426 | 98.6 | 98.6 | 100.9 | 108.0 |
+
+**What changed.** The number of legs, the workflow's list of them, and `scripts/ci-ui-weights.json`, measured again from runs 53256597714 and 53259107426. By those times the four legs take about 54 minutes each, the later suites included. [Inference] On a runner half as slow again they should take about 80 minutes of the 140.
+
+**What did not.** No limit was raised, and no test was skipped, retried, quarantined or changed. `windows-browser-acceptance` still fails unless every spec file ran exactly once in each browser. A run now uses four more Windows runners.
+
+**Check names.** `windows-acceptance (chromium-3)`, `(chromium-4)`, `(firefox-3)` and `(firefox-4)` are new.

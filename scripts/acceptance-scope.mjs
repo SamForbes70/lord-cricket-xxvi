@@ -15,7 +15,7 @@ import { UNIT_SHARDS, partitionUnitFiles, unitShardFiles } from "./ci-pr-gate.mj
 
 export const BROWSERS = ["chromium", "firefox"];
 export const UNIT_SCOPES = Array.from({ length: UNIT_SHARDS }, (_, index) => `unit-${index + 1}`);
-export const UI_SHARDS = 2;
+export const UI_SHARDS = 4;
 /** The legs of each browser, in shard order: both browsers' leg <i> runs the same spec files. */
 export const BROWSER_LEGS = Object.fromEntries(BROWSERS.map(browser => [browser, Array.from({ length: UI_SHARDS }, (_, index) => `${browser}-${index + 1}`)]));
 export const BROWSER_SCOPES = BROWSERS.flatMap(browser => BROWSER_LEGS[browser]);

@@ -134,8 +134,8 @@ jobs:
   # Hosted Windows acceptance, split into parallel legs (docs/verification-pass07a/WINDOWS_CI_SPLIT_2026-11-26.md):
   # core runs the non-browser checks, the Chromium persistence suite and the EXE build and smoke test once; unit-1 to
   # unit-5 run the unit suite in five shards (owner decision 70, docs/pavilion/ci/CI_SPLIT_UNIT_GATES.md), each under the
-  # unit step's own 2,700 s limit; each browser has two legs, each with half of the UI spec files by measured time, and
-  # its second leg also runs that browser's career, research and performance suites
+  # unit step's own 2,700 s limit; each browser has four legs, each with a quarter of the UI spec files by measured time, and
+  # its last leg also runs that browser's career, research and performance suites
   # (docs/pavilion/ci/CI_SPLIT_BROWSER_LEGS.md). The job named windows-browser-acceptance below keeps the check name and
   # fails unless every leg passed and together they are the whole run of scripts/owner-acceptance.mjs.
   windows-acceptance:
@@ -150,7 +150,7 @@ jobs:
       # Every leg runs to the end, so one leg's failure does not hide another's result.
       fail-fast: false
       matrix:
-        scope: [core, unit-1, unit-2, unit-3, unit-4, unit-5, chromium-1, chromium-2, firefox-1, firefox-2]
+        scope: [core, unit-1, unit-2, unit-3, unit-4, unit-5, chromium-1, chromium-2, chromium-3, chromium-4, firefox-1, firefox-2, firefox-3, firefox-4]
     outputs:
       leg-core: ${{ steps.evidence.outputs.leg-core }}
       leg-unit-1: ${{ steps.evidence.outputs.leg-unit-1 }}
@@ -160,8 +160,12 @@ jobs:
       leg-unit-5: ${{ steps.evidence.outputs.leg-unit-5 }}
       leg-chromium-1: ${{ steps.evidence.outputs.leg-chromium-1 }}
       leg-chromium-2: ${{ steps.evidence.outputs.leg-chromium-2 }}
+      leg-chromium-3: ${{ steps.evidence.outputs.leg-chromium-3 }}
+      leg-chromium-4: ${{ steps.evidence.outputs.leg-chromium-4 }}
       leg-firefox-1: ${{ steps.evidence.outputs.leg-firefox-1 }}
       leg-firefox-2: ${{ steps.evidence.outputs.leg-firefox-2 }}
+      leg-firefox-3: ${{ steps.evidence.outputs.leg-firefox-3 }}
+      leg-firefox-4: ${{ steps.evidence.outputs.leg-firefox-4 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
