@@ -15,6 +15,7 @@ import type { ShownInspection } from "../match/scouted-inspection.js";
 import type { AuctionRoomView } from "./tiered-auction.js";
 import { pageLaunch } from "../match/tiered-launch.js";
 import { errorText } from "./tiered-problem.js";
+import { spacedProgress } from "./spaced-progress.js";
 
 /**
  * Plan step 5, stage 4A: the three-tier career's worker. The simulation, the save store and the streamed export and
@@ -152,7 +153,7 @@ self.onmessage = (event: MessageEvent<TieredWorkerRequest>) => {
     const { id, type } = request;
     const progress = (p: TieredProgress | { done: number; total: number }) => post({ id, kind: "PROGRESS", progress: p });
     const done = (reply: Partial<TieredWorkerDone>, transfer?: Transferable[]) => post({ id, kind: "DONE", view: null, error: null, ...reply }, transfer);
-    const fileProgress = (n: number, total: number) => progress({ done: n, total });
+    const fileProgress = spacedProgress((done, total) => progress({ done, total }));
     try {
       const rt = await getRuntime();
       if (type === "OPEN") {

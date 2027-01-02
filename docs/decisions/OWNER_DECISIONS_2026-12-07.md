@@ -977,6 +977,7 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 446. **The 22 stars, guests and named cricketers are shared among the eight nations** ("yes, share the 22 cricketers among the countries"). Until now all 22 counted as Australian, and Australia won 99.8% of its matches. Who plays for whom is in [the real nations page](../pavilion/step13/REAL_NATIONS.md).
 447. **The size limits rise for real nations, and it merges once every check passes** ("yes, raise the limits and merge once every check passes", 2 January 2027). The new data file and code add about 42 KB, about 14 KB compressed. Pull request 440, which this work is built on, merges first.
 448. **The fix for long club names over the last six balls merges, and its zip goes out for the 9 January playtest** ("yes, merge 442 once its checks pass and send the zip", 2 January 2027). Merged as `b28f800`; the zip sent was built from `0f335b9`, which holds the same files.
+449. **The Windows browser tests run in four parts each** ("Yes", 2 January 2027, to merging 443 once its checks passed). Merged as `0312b1e`; main's full checks then passed in 63 minutes (run 53290015781).
 
 ## Still with the owner
 
