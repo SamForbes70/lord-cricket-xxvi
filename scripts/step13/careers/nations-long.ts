@@ -1,14 +1,14 @@
 /**
  * Real nations: one career on world state V28 through the career worker's own runtime, as a player has it, all on auto.
  *
- *   npx tsc -b && NODE_OPTIONS=--max-old-space-size=4096 npx vite-node scripts/step13/careers/nations-long.ts <seasons>
+ *   npx tsc -b && NODE_OPTIONS=--max-old-space-size=4096 npx vite-node scripts/step13/careers/nations-long.ts <seasons> [<export file to write>]
  *
  * After the last season's auction it saves, closes, reopens from the same store, exports, imports into an empty store, exports
  * again, and plays one more match day on both copies, which must end the same. Exit code 1 on any difference.
  * MEASUREMENT ONLY: nothing in the game imports this file.
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { setImmediate } from "node:timers";
 import { canonicalJson } from "@lcxxvi/contracts";
 import { MemoryTieredWorldStore } from "@lcxxvi/persistence/tiered";
@@ -54,4 +54,5 @@ await runtime.advance(quiet); await copy.advance(quiet);
 const [a, b] = [await state(runtime), await state(copy)];
 check("both play the next match day the same", a === b && !fingerprint!.includes(a));
 console.log(`export ${file.bytes.length} bytes`);
+if (process.argv[3]) writeFileSync(process.argv[3], file.bytes);
 if (failed) process.exitCode = 1;

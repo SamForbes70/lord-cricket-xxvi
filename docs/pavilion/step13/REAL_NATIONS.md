@@ -221,4 +221,16 @@ It is the order of ability above with every tie settled once, so each has the sa
 
 Australia won 27 of 36 there, 75%, and ended first; India won 22, West Indies 19, New Zealand, South Africa and Bangladesh 17 each, Pakistan 11 and England 9. One career is too few matches to judge a nation by.
 
-NOT RUN: twenty seasons, and the import under 768 MiB of memory.
+**Import memory, limit 768 MiB: FAIL straight after a first launch, with or without real nations.** A career of five seasons (`nations-long.ts 5 <file>`), imported in Chromium 141 in a fresh profile with `scripts/step5/tiered-proof-browser-import.ts`, 2 January 2027, nothing else running:
+
+| Import starts | V28, 29.1 MB | V27 without this work, 27.7 MB |
+| --- | --- | --- |
+| 3 s after the first page opens, as the script does | 788, 789, 834 MiB: FAIL | 701, 802, 779 MiB: FAIL in two of three |
+| 60 s after | 653, 640 MiB: PASS | 647, 619 MiB: PASS |
+| 3 s after, offline copy blocked | 769, 759 MiB | NOT RUN |
+
+Every import succeeded. The excess is there without real nations, and most of it goes once the page has settled; the first launch is still storing the offline copy then. [Inference] How much real nations adds in the first seconds is not clear from three runs each. An import took about 33 s against 28 s. This is a fault of the game as it stands, for its own piece of work.
+
+The five-season career also saved, closed, reopened, exported, imported and played on the same: PASS. `v26-goldens.ts`: PASS, the same bytes.
+
+NOT RUN: twenty seasons, and the import of a career that long.
