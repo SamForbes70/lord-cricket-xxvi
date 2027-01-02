@@ -974,6 +974,7 @@ Eight numbered questions from [the umpires design](../pavilion/step13/UMPIRES_AN
 
 445. **Real nations go in the 9 January playtest.** The owner said no to leaving them out.
 446. **The 22 stars, guests and named cricketers are shared among the eight nations** ("yes, share the 22 cricketers among the countries"). Until now all 22 counted as Australian, and Australia won 99.8% of its matches. Who plays for whom is in [the real nations page](../pavilion/step13/REAL_NATIONS.md).
+447. **The size limits rise for real nations, and it merges once every check passes** ("yes, raise the limits and merge once every check passes", 2 January 2027). The new data file and code add about 42 KB, about 14 KB compressed. Pull request 440, which this work is built on, merges first.
 
 ## Still with the owner
 
