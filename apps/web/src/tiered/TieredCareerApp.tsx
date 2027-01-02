@@ -1,4 +1,5 @@
 import { GAME_NAME } from "../game-name.js";
+import { NationEmblem, NationRanking } from "./NationRanking.js";
 import { Ratings } from "./Ratings.js";
 import { PlayerRates, ScoreBadge, ScoreHelp } from "../world/ScoreBadge.js";
 import { scoreOfLine } from "../world/player-score.js";
@@ -747,6 +748,7 @@ export function TieredCareerApp() {
       <>
         {h2("Internationals")}
         <p>{v.words[2]}</p>
+        {i.ranking && <NationRanking rows={i.ranking} played={i.played} />}
         {i.windows.map((w) => (
           <section key={w.windowIndex} className="career-panel" aria-labelledby={`tiered-window-${w.windowIndex}-heading`} data-testid={`tiered-window-${w.windowIndex}`}>
             <h3 id={`tiered-window-${w.windowIndex}-heading`}>Window {w.windowIndex}</h3>
@@ -785,11 +787,11 @@ export function TieredCareerApp() {
                     const isOpen = e.currentTarget.open;
                     setOpenSquads((prev) => { const next = new Set(prev); if (isOpen) next.add(key); else next.delete(key); return next; });
                   }}>
-                    <summary>{sq.nation}, window {sq.windowIndex}: {sq.players.length} players{sq.short ? " (short squad)" : ""}{sq.players.some((p) => p.isUserClub) ? ", with your players" : ""}</summary>
+                    <summary>{sq.look && <NationEmblem look={sq.look} />}{sq.nation}, window {sq.windowIndex}: {sq.players.length} players{sq.short ? " (short squad)" : ""}{sq.players.some((p) => p.isUserClub) ? ", with your players" : ""}</summary>
                     <ul>
                       {sq.players.map((p) => (
                         <li key={p.playerId}>
-                          <ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />{" "}{playerLink(p.playerId, p.name, `squad-${sq.windowIndex}`)} ({p.club}){p.cover ? `, ${p.cover.toLowerCase()}` : ""}{p.isUserClub && <YourClub />}
+                          <ScoreBadge size="small" score={scoreOfLine(p.role, p.ratings)} />{" "}{p.homeBased ? p.name : playerLink(p.playerId, p.name, `squad-${sq.windowIndex}`)} ({p.club}){p.junior ? ", junior place" : ""}{p.cover ? `, ${p.cover.toLowerCase()}` : ""}{p.isUserClub && <YourClub />}
                         </li>
                       ))}
                     </ul>

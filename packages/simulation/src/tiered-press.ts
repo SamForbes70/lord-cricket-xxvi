@@ -1,6 +1,6 @@
 import {
   TIERED_PRESS_DRAW_VERSION, TIERED_PRESS_OFFICER_VERSION, TIERED_PRESS_RECORD_VERSION, TieredPressRecordV1CoreSchema, TieredPressRecordV1Schema, tierFixturePlayed,
-  type InternationalCallUpEntry, type InternationalT20Calendar, type T20TierMatchCompletion, type TieredSeasonCompletion, type TierSeasonSchedule,
+  type InternationalCallUpEntry, type AnyInternationalT20Calendar, type T20TierMatchCompletion, type TieredSeasonCompletion, type TierSeasonSchedule,
   type TieredBond, type TieredClubCaptain, type TieredMoraleReasonV3, type TieredPressConference, type TieredPressRecordV1, type TieredPressTopic,
 } from "@lcxxvi/contracts/tiered";
 import type { ManualUnavailability } from "@lcxxvi/contracts";
@@ -309,7 +309,7 @@ export type TieredPressBook = Readonly<{ has: (playerId: string) => boolean; add
 /** What a season's press reads of the season: its schedules, calendar, squads, the opening's captains and bonds, traits. */
 export type TieredPressSeasonWorld = Readonly<{
   schedules: readonly TierSeasonSchedule[];
-  calendar: InternationalT20Calendar;
+  calendar: AnyInternationalT20Calendar;
   teams: readonly Readonly<{ teamId: string; squadIds: readonly string[] }>[];
   roleOf: (playerId: string) => string;
   captains: readonly TieredClubCaptain[];

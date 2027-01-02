@@ -1,15 +1,16 @@
 import type { ManualUnavailability, Player, WorldPack } from "@lcxxvi/contracts";
 import {
-  INTERNATIONAL_CALL_UPS_VERSION, InternationalCallUpsCoreSchema, InternationalCallUpsSchema,
-  type InternationalCallUpEntry, type InternationalCallUps, type InternationalT20Calendar, type InternationalWindow,
-  type NationId, type NationPack, type TieredCareerDayState,
+  INTERNATIONAL_CALL_UPS_V2_VERSION, INTERNATIONAL_CALL_UPS_VERSION, INTERNATIONAL_T20_CALENDAR_V2_VERSION, InternationalCallUpsCoreSchema, InternationalCallUpsSchema,
+  InternationalCallUpsV2CoreSchema, InternationalCallUpsV2Schema, type AnyInternationalCallUps, type AnyInternationalT20Calendar, type AnyNationPack, type InternationalCallUpEntry, type InternationalWindow,
+  type NationId, type TieredCareerDayState,
 } from "@lcxxvi/contracts/tiered";
 import { isBowlingCapable } from "@lcxxvi/data";
-import { T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
+import { REAL_SELECTION_RULE, T20_TIERED_LEAGUE_COMPETITION } from "@lcxxvi/data/tiered";
 import { createStateHasher } from "./determinism.js";
 import {
   seasonXIV2BattingScore, seasonXIV2BowlingScore, selectSeasonXIV2, type SeasonXIV2Candidate,
 } from "./fixture-policy-v2.js";
+import { isNationalJunior, type NationalForm } from "./tiered-real-nations.js";
 
 /**
  * Plan step 5, stage 3 part A: national squads, the club-protection rule and club availability during windows
@@ -77,6 +78,8 @@ export type NationalSquad = Readonly<{
    * in a window named jointly, present on every squad, with the elevens the guided search tried for that nation.
    */
   fullerSearch?: Readonly<{ elevensTried: number }>;
+  /** World state V28 only: the player aged 18 to 21 in the fourteenth place, or null. */
+  juniorId?: string | null;
 }>;
 
 /** Owner decision 25, layer 2: the most elevens the fuller search tries for one nation before it stops with an error. */
@@ -89,11 +92,21 @@ export type WindowCallUpResult = Readonly<{
   protectionHits: readonly ProtectionHit[];
 }>;
 
+/** World state V28 (owner decision 275): what the real nations' naming adds to the rules above. Absent, every rule is as it was. */
+export type RealNationNaming = Readonly<{
+  /** The nations in the order they name: fewest club players first. */
+  order: readonly NationId[];
+  nationOf: (playerId: string) => NationId | null;
+  /** The home-based players of the nations that have them. No club misses one, so club protection never passes one over. */
+  home: ReadonlyMap<NationId, readonly Player[]>;
+  form: ReadonlyMap<string, NationalForm>;
+}>;
+
 /** Inputs for naming one window's squads, at the end of the naming day. */
 export type NameWindowInput = Readonly<{
   world: Pick<WorldPack, "teams" | "players">;
-  nationPack: NationPack;
-  calendar: InternationalT20Calendar;
+  nationPack: AnyNationPack;
+  calendar: AnyInternationalT20Calendar;
   windowIndex: 1 | 2;
   careerState: Pick<TieredCareerDayState, "currentDate" | "playerConditions" | "playerReadiness">;
   manualEntries?: readonly ManualUnavailability[];
@@ -102,6 +115,7 @@ export type NameWindowInput = Readonly<{
    * nation pack has no entry. Absent, only the pack is read (part A).
    */
   ledgerNationality?: Readonly<Record<string, string>>;
+  real?: RealNationNaming;
   /** Tests only: a lower limit for the fuller search, to reach the stage 5C guided search cheaply. The game never sets it. */
   fullerSearchElevenLimit?: number;
 }>;
@@ -226,23 +240,34 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
   assertCallUps(intlWindow.windowIndex === input.windowIndex, "WINDOW_INDEX");
   assertCallUps(input.careerState.currentDate === intlWindow.namingDate, "SQUADS_NAMED_ON_NAMING_DAY_ONLY");
   const manual = input.manualEntries ?? [];
-  const byId = new Map(input.world.players.map((p) => [p.playerId, p]));
+  const { real } = input;
+  const order = real?.order ?? NATION_IDS;
+  const byId = new Map([...input.world.players, ...(real ? [...real.home.values()].flat() : [])].map((p) => [p.playerId, p]));
   const clubOf = new Map<string, string>();
   for (const team of input.world.teams) for (const id of team.squadIds) clubOf.set(id, team.teamId);
   const condition = new Map(input.careerState.playerConditions.map((c) => [c.playerId, c.fatigueBp]));
   const readiness = new Map(input.careerState.playerReadiness.map((r) => [r.playerId, r]));
+  // Real nations: a club player's form and a club player's preference join readiness, which the policy already adds to each rating.
+  const club = (id: string) => (real && clubOf.has(id) ? REAL_SELECTION_RULE.clubPoints : 0);
   const candidate = (id: string): SeasonXIV2Candidate => ({
     player: byId.get(id)!,
-    condition: { fatigueBp: condition.get(id) ?? 0, availability: "AVAILABLE", battingReadiness: readiness.get(id)?.batting ?? 0, bowlingReadiness: readiness.get(id)?.bowling ?? 0 },
+    condition: {
+      fatigueBp: condition.get(id) ?? 0, availability: "AVAILABLE", battingReadiness: (readiness.get(id)?.batting ?? 0) + (real?.form.get(id)?.batting ?? 0) + club(id),
+      bowlingReadiness: (readiness.get(id)?.bowling ?? 0) + (real?.form.get(id)?.bowling ?? 0) + club(id),
+    },
   });
+  // A home-based player has no club to leave.
+  const leave = (id: string): boolean => clubAvailable.get(clubOf.get(id) ?? "")?.delete(id) ?? false;
+  const goBack = (id: string) => { clubAvailable.get(clubOf.get(id) ?? "")?.add(id); };
   const unavailableOnNaming = unavailablePlayerIds(intlWindow.namingDate, manual);
   const unavailableInWindow = unavailableDuring(intlWindow.unavailableFromDate, intlWindow.unavailableToDate, manual);
   // Each club's players available for the window, before any call-up; call-ups are removed as they are made.
   const clubAvailable = new Map<string, Set<string>>();
   for (const team of input.world.teams) clubAvailable.set(team.teamId, new Set(team.squadIds.filter((id) => !unavailableInWindow.has(id))));
   const protectionFailure = (playerId: string): ProtectionReason | null => {
-    const club = clubAvailable.get(clubOf.get(playerId)!)!;
-    const left = [...club].filter((id) => id !== playerId).map((id) => byId.get(id)!);
+    const room = clubAvailable.get(clubOf.get(playerId) ?? "");
+    if (!room) return null;
+    const left = [...room].filter((id) => id !== playerId).map((id) => byId.get(id)!);
     if (left.length < RULES.clubProtection.minAvailablePlayers) return "MIN_AVAILABLE_PLAYERS";
     if (left.filter((p) => p.role === "KEEPER").length < RULES.clubProtection.minAvailableKeepers) return "NO_AVAILABLE_KEEPER";
     if (left.filter(isBowlingCapable).length < RULES.clubProtection.minBowlingCapable) return "MIN_BOWLING_CAPABLE";
@@ -256,8 +281,8 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
   const poolOf = (nationId: NationId) => {
     let pool = pools.get(nationId);
     if (!pool) {
-      pool = [...clubOf.keys()]
-        .filter((id) => (input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]) === nationId && !unavailableOnNaming.has(id))
+      const nationOf = real?.nationOf ?? ((id: string) => input.nationPack.nationality[id] ?? input.ledgerNationality?.[id]);
+      pool = [...[...clubOf.keys()].filter((id) => nationOf(id) === nationId && !unavailableOnNaming.has(id)), ...(real?.home.get(nationId) ?? []).map((p) => p.playerId)]
         .sort(codePointOrder);
       pools.set(nationId, pool);
     }
@@ -269,27 +294,27 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
     return { teamId: team.teamId, available: ids.length, keepers: ids.filter((p) => roomKind(p) === KIND_KEEPER).length, bowlingCapable: ids.filter((p) => roomKind(p) === KIND_BOWLER).length };
   });
   const candidatesOf = (ids: readonly string[]): NationCandidates => ids.map((id) => {
-    const clubTeamId = clubOf.get(id)!;
-    return { clubTeamId: clubAvailable.get(clubTeamId)!.has(id) ? clubTeamId : null, kind: roomKind(byId.get(id)!) };
+    const clubTeamId = clubOf.get(id) ?? null;
+    return { clubTeamId: clubTeamId !== null && clubAvailable.get(clubTeamId)!.has(id) ? clubTeamId : null, kind: roomKind(byId.get(id)!) };
   });
   const legalNamingExists = (current: readonly string[] | null, later: readonly NationId[]) =>
     legalElevensExist(clubRooms(), [...(current ? [candidatesOf(current)] : []), ...later.map((n) => candidatesOf(poolOf(n)))]);
   /** Whether the later nations can still name legal elevens once `ids` are called up (they are put back after). */
   const laterStillLegal = (ids: readonly string[], later: readonly NationId[]) => {
     if (later.length === 0) return true;
-    const taken = ids.filter((id) => clubAvailable.get(clubOf.get(id)!)!.delete(id));
+    const taken = ids.filter(leave);
     const ok = legalNamingExists(null, later);
-    for (const id of taken) clubAvailable.get(clubOf.get(id)!)!.add(id);
+    for (const id of taken) goBack(id);
     return ok;
   };
-  if (joint && !legalNamingExists(null, NATION_IDS)) {
+  if (joint && !legalNamingExists(null, order)) {
     // No joint naming exists: name the first nation that cannot join the nations before it (owner decision 25 ends at 11).
-    const first = NATION_IDS.find((_, i) => !legalNamingExists(null, NATION_IDS.slice(0, i + 1)))!;
-    throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${first}:window-${input.windowIndex}: no legal eleven under club protection (no joint naming of nations ${NATION_IDS[0]} to ${first} exists)`);
+    const first = order.find((_, i) => !legalNamingExists(null, order.slice(0, i + 1)))!;
+    throw new Error(`INTERNATIONAL_SQUAD_BELOW_MINIMUM:${first}:window-${input.windowIndex}: no legal eleven under club protection (no joint naming of nations ${order[0]} to ${first} exists)`);
   }
-  for (const nationId of NATION_IDS) {
+  for (const nationId of order) {
     const pool = poolOf(nationId);
-    const later = joint ? NATION_IDS.slice(NATION_IDS.indexOf(nationId) + 1) : [];
+    const later = joint ? order.slice(order.indexOf(nationId) + 1) : [];
     const selectEleven = (left: ReadonlySet<string>): string[] | null => {
       try {
         return [...selectSeasonXIV2(nationId, pool.filter((id) => !left.has(id)).map(candidate)).playerIds];
@@ -308,11 +333,11 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
       for (const id of xi) {
         const reason = protectionFailure(id);
         if (reason !== null) { bad = { id, reason }; break; }
-        clubAvailable.get(clubOf.get(id)!)!.delete(id);
+        leave(id);
         taken.push(id);
       }
       // Undo the tentative removals; they are made for good only once the whole XI passes.
-      for (const id of taken) clubAvailable.get(clubOf.get(id)!)!.add(id);
+      for (const id of taken) goBack(id);
       if (!bad) return null;
       const club = clubOf.get(bad.id);
       return { ...bad, conflict: [...taken.filter((id) => clubOf.get(id) === club), bad.id] };
@@ -409,30 +434,35 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
       }
     }
     hits.push(...elevenHits);
-    for (const id of eleven) clubAvailable.get(clubOf.get(id)!)!.delete(id);
+    for (const id of eleven) leave(id);
     const chosen = new Set(eleven);
     const tie = (a: string, b: string) => (condition.get(a) ?? 0) - (condition.get(b) ?? 0) || codePointOrder(a, b);
-    const cover = (filter: (p: Readonly<Player>) => boolean, score: (c: SeasonXIV2Candidate) => number, stage: ProtectionHit["stage"]): string | null => {
+    const cover = (filter: (p: Readonly<Player>) => boolean, score: (c: SeasonXIV2Candidate) => number, stage: ProtectionHit["stage"] | null): string | null => {
       const ordered = pool.filter((id) => !chosen.has(id) && !excluded.has(id) && filter(byId.get(id)!))
         .sort((a, b) => score(candidate(b)) - score(candidate(a)) || tie(a, b));
       for (const id of ordered) {
         const reason = protectionFailure(id);
         // Stage 5C, joint naming: a cover that would leave a later nation with no legal eleven is not taken.
         if (reason === null && joint && !laterStillLegal([id], later)) continue;
-        if (reason === null) { chosen.add(id); clubAvailable.get(clubOf.get(id)!)!.delete(id); return id; }
+        if (reason === null) { chosen.add(id); leave(id); return id; }
         excluded.add(id);
-        hits.push({ windowIndex: input.windowIndex, nationId, playerId: id, clubTeamId: clubOf.get(id)!, reason, stage });
+        if (stage) hits.push({ windowIndex: input.windowIndex, nationId, playerId: id, clubTeamId: clubOf.get(id)!, reason, stage });
       }
       return null;
     };
     const keeperCoverId = cover((p) => p.role === "KEEPER", seasonXIV2BattingScore, "KEEPER_COVER");
     const bowlerCoverId = cover(isBowlingCapable, seasonXIV2BowlingScore, "BOWLER_COVER");
-    const playerIds = [...eleven, ...(keeperCoverId ? [keeperCoverId] : []), ...(bowlerCoverId ? [bowlerCoverId] : [])];
+    // Owner decision 275: a fourteenth place for the best player aged 18 to 21 not already picked, on what they do best.
+    const juniorId = real
+      ? cover((p) => isNationalJunior(p.birthDate, intlWindow.namingDate), (c) => Math.max(seasonXIV2BattingScore(c) * 3, isBowlingCapable(c.player) ? seasonXIV2BowlingScore(c) * 4 : 0), null)
+      : null;
+    const playerIds = [...eleven, ...(keeperCoverId ? [keeperCoverId] : []), ...(bowlerCoverId ? [bowlerCoverId] : []), ...(juniorId ? [juniorId] : [])];
     const squadPlayers = playerIds.map((id) => byId.get(id)!);
     assertCallUps(squadPlayers.length >= RULES.nationMinimum.players && squadPlayers.some((p) => p.role === "KEEPER") &&
       squadPlayers.filter(isBowlingCapable).length >= RULES.nationMinimum.bowlingCapable, `NATION_MINIMUM:${nationId}`);
-    squads.push({ nationId, windowIndex: input.windowIndex, playerIds, keeperCoverId, bowlerCoverId, ...(fullerSearch ? { fullerSearch } : {}) });
+    squads.push({ nationId, windowIndex: input.windowIndex, playerIds, keeperCoverId, bowlerCoverId, ...(fullerSearch ? { fullerSearch } : {}), ...(real ? { juniorId } : {}) });
     for (const playerId of playerIds) {
+      if (!clubOf.has(playerId)) continue;
       entries.push({
         playerId, startDate: intlWindow.unavailableFromDate, endDate: intlWindow.unavailableToDate,
         reason: `On international duty (${nationName.get(nationId)}), back for round ${intlWindow.returnRound}`,
@@ -440,29 +470,41 @@ function nameWindow(input: NameWindowInput, joint: boolean): WindowCallUpResult 
       });
     }
   }
-  return { windowIndex: input.windowIndex, squads, entries, protectionHits: hits };
+  // The record keeps nation id order whatever order they named in. Without real nations the two are the same.
+  const byNation = (a: { nationId: string }, b: { nationId: string }) => codePointOrder(a.nationId, b.nationId);
+  return { windowIndex: input.windowIndex, squads: squads.sort(byNation), entries: entries.sort(byNation), protectionHits: hits };
 }
 
 /** The season's call-up record before any window is named. */
-export function emptyInternationalCallUps(seasonId: string, calendar: InternationalT20Calendar): InternationalCallUps {
-  const core = InternationalCallUpsCoreSchema.parse({ callUpsVersion: INTERNATIONAL_CALL_UPS_VERSION, seasonId, calendarSha256: calendar.calendarSha256, windowsNamed: [], entries: [] });
+export function emptyInternationalCallUps(seasonId: string, calendar: AnyInternationalT20Calendar): AnyInternationalCallUps {
+  const real = calendar.calendarVersion === INTERNATIONAL_T20_CALENDAR_V2_VERSION;
+  return sealCallUps({ callUpsVersion: real ? INTERNATIONAL_CALL_UPS_V2_VERSION : INTERNATIONAL_CALL_UPS_VERSION, seasonId, calendarSha256: calendar.calendarSha256, windowsNamed: [], entries: [] });
+}
+
+/** A call-up record of either version, parsed and sealed. */
+function sealCallUps(input: Readonly<{ callUpsVersion: string }> & Record<string, unknown>): AnyInternationalCallUps {
+  if (input.callUpsVersion === INTERNATIONAL_CALL_UPS_V2_VERSION) {
+    const core = InternationalCallUpsV2CoreSchema.parse(input);
+    return InternationalCallUpsV2Schema.parse({ ...core, callUpsSha256: hasher.hash(core) });
+  }
+  const core = InternationalCallUpsCoreSchema.parse(input);
   return InternationalCallUpsSchema.parse({ ...core, callUpsSha256: hasher.hash(core) });
 }
 
 /** Appends one named window to the season's call-up record (windows in order, each once). */
-export function withNamedWindow(callUps: InternationalCallUps, named: WindowCallUpResult): InternationalCallUps {
+export function withNamedWindow(callUps: AnyInternationalCallUps, named: WindowCallUpResult): AnyInternationalCallUps {
   assertCallUps(!callUps.windowsNamed.includes(named.windowIndex) && callUps.windowsNamed.length === named.windowIndex - 1, "WINDOW_ORDER");
   const { callUpsSha256, ...previous } = callUps;
   void callUpsSha256;
-  const core = InternationalCallUpsCoreSchema.parse({ ...previous, windowsNamed: [...callUps.windowsNamed, named.windowIndex], entries: [...callUps.entries, ...named.entries] });
-  return InternationalCallUpsSchema.parse({ ...core, callUpsSha256: hasher.hash(core) });
+  return sealCallUps({ ...previous, windowsNamed: [...callUps.windowsNamed, named.windowIndex], entries: [...callUps.entries, ...named.entries] });
 }
 
 /** Checks a call-up record's hash and that no player is called up twice in a window. */
-export function validateInternationalCallUps(input: unknown, calendar: InternationalT20Calendar): InternationalCallUps {
-  const callUps = InternationalCallUpsSchema.parse(input);
+export function validateInternationalCallUps(input: unknown, calendar: AnyInternationalT20Calendar): AnyInternationalCallUps {
+  const real = calendar.calendarVersion === INTERNATIONAL_T20_CALENDAR_V2_VERSION;
+  const callUps = real ? InternationalCallUpsV2Schema.parse(input) : InternationalCallUpsSchema.parse(input);
   const { callUpsSha256, ...core } = callUps;
-  assertCallUps(hasher.hash(InternationalCallUpsCoreSchema.parse(core)) === callUpsSha256, "CALL_UPS_HASH_MISMATCH");
+  assertCallUps(hasher.hash((real ? InternationalCallUpsV2CoreSchema : InternationalCallUpsCoreSchema).parse(core)) === callUpsSha256, "CALL_UPS_HASH_MISMATCH");
   assertCallUps(callUps.calendarSha256 === calendar.calendarSha256, "CALENDAR_MISMATCH");
   for (const windowIndex of callUps.windowsNamed) {
     const ids = callUps.entries.filter((e) => e.windowIndex === windowIndex).map((e) => e.playerId);

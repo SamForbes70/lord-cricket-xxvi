@@ -1,14 +1,14 @@
 import {
   CAREER_MATCH_DIGEST_VERSION, canonicalJson, type CareerMatchDigest, type ManualUnavailability, type SeasonFixture,
-  type StagedRosterPack, type T20TeamSelection, type WorldPack,
+  type Player, type StagedRosterPack, type T20TeamSelection, type WorldPack,
 } from "@lcxxvi/contracts";
 import {
   INTERNATIONAL_MATCH_COMPLETION_VERSION, SEASON_XI_MORALE_V3_POLICY_ID, T20InternationalMatchCompletionSchema, TIER_USER_XI_V2_POLICY_ID, T20TierMatchCompletionSchema, T20TierMatchCompletionV2Schema,
   T20TierMatchCompletionV4Schema, TIER_MATCH_COMPLETION_V2_VERSION, TIER_MATCH_COMPLETION_V4_VERSION, TIER_MATCH_COMPLETION_VERSION,
-  type InternationalCallUpEntry, type InternationalFixture, type InternationalT20Calendar, type NationPack,
+  type InternationalCallUpEntry, type InternationalFixture, type InternationalFixtureV2, type AnyInternationalT20Calendar, type AnyNationPack,
   type T20InternationalMatchCompletion, type T20TierMatchCompletion, type TieredCareerDayState, type TierId, type TierSeasonSchedule,
 } from "@lcxxvi/contracts/tiered";
-import { RULE_MANIFESTS, SYNTHETIC_ALPHA_PACK, T20_OFFSCREEN_FIXTURE_POLICY } from "@lcxxvi/data";
+import { isBowlingCapable, RULE_MANIFESTS, SYNTHETIC_ALPHA_PACK, T20_OFFSCREEN_FIXTURE_POLICY } from "@lcxxvi/data";
 import { createStateHasher } from "./determinism.js";
 import { conditionDeltaFromCompletedT20Session } from "./offscreen-fixture.js";
 import { fixtureAutopilotStepV2, selectSeasonXIV2 } from "./fixture-policy-v2.js";
@@ -137,8 +137,8 @@ export function selectTieredEleven(input: Readonly<{
   const readiness = new Map(input.careerState.playerReadiness.map((r) => [r.playerId, r]));
   const candidates = input.squadIds.map((id) => ({
     player: byId.get(id)!,
-    condition: { fatigueBp: fatigue.get(id)!, availability: input.unavailable.has(id) ? "UNAVAILABLE" as const : "AVAILABLE" as const,
-      battingReadiness: readiness.get(id)!.batting, bowlingReadiness: readiness.get(id)!.bowling },
+    condition: { fatigueBp: fatigue.get(id) ?? 0, availability: input.unavailable.has(id) ? "UNAVAILABLE" as const : "AVAILABLE" as const,
+      battingReadiness: readiness.get(id)?.batting ?? 0, bowlingReadiness: readiness.get(id)?.bowling ?? 0 },
   }));
   const availableCount = candidates.filter((c) => c.condition.availability === "AVAILABLE").length;
   assertMatch(availableCount >= 11, `FEWER_THAN_ELEVEN_AVAILABLE:${input.teamId}`);
@@ -341,10 +341,12 @@ export function playUserTierFixture(input: Readonly<{
  * every ground of the season pack.
  */
 export function buildInternationalRosterPack(input: Readonly<{
-  seasonPack: StagedRosterPack; nationPack: NationPack; squads: readonly { nationId: string; playerIds: readonly string[] }[]; gameId: string; windowIndex: 1 | 2;
+  seasonPack: StagedRosterPack; nationPack: AnyNationPack; squads: readonly { nationId: string; playerIds: readonly string[] }[]; gameId: string; windowIndex: 1 | 2;
+  /** World state V28: the named players who belong to no club, and the grounds that are no club's. */
+  home?: readonly Player[]; venues?: WorldPack["grounds"];
 }>): StagedRosterPack {
   const world: WorldPack = input.seasonPack.world;
-  const byId = new Map(world.players.map((p) => [p.playerId, p]));
+  const byId = new Map([...world.players, ...(input.home ?? [])].map((p) => [p.playerId, p]));
   const nations = new Map(input.nationPack.nations.map((n) => [n.nationId, n]));
   const squadIds = input.squads.flatMap((s) => s.playerIds);
   assertMatch(new Set(squadIds).size === squadIds.length, "PLAYER_IN_TWO_SQUADS");
@@ -354,7 +356,7 @@ export function buildInternationalRosterPack(input: Readonly<{
     sourceId: `international-${input.gameId}-w${input.windowIndex}`.slice(0, 120),
     world: {
       packId: world.packId, schemaVersion: world.schemaVersion, provenance: world.provenance, rulesIds: [...world.rulesIds],
-      grounds: world.grounds.map((g) => structuredClone(g)),
+      grounds: [...world.grounds, ...(input.venues ?? [])].map((g) => structuredClone(g)),
       teams: input.squads.map((s) => ({ teamId: s.nationId, name: nations.get(s.nationId as never)!.name, squadIds: [...s.playerIds], colours: [...nations.get(s.nationId as never)!.colours] })),
       players: players.map((p) => ({
         playerId: p.playerId, name: p.name, birthDate: p.birthDate, batHand: p.batHand, bowlHand: p.bowlHand, bowlingStyle: p.bowlingStyle,
@@ -373,11 +375,27 @@ export type InternationalResult = Readonly<{
   session: TieredMatchSession;
 }>;
 
+/**
+ * World state V28 (owner decision 275): a nation's eleven with its junior in for the lowest-rated player of the same kind (keeper, bowler
+ * or batter), so the side stays legal. The eleven policy, run on exactly those players, sets the order. With nobody of the kind, the eleven stands.
+ */
+function elevenWithJunior(side: Omit<Parameters<typeof selectTieredEleven>[0], "unavailable">, chosen: ReturnType<typeof selectTieredEleven>, junior: string): ReturnType<typeof selectTieredEleven> {
+  const player = (id: string) => side.pack.world.players.find((p) => p.playerId === id)!;
+  const kind = (id: string) => { const p = player(id); return p.role === "KEEPER" ? "KEEPER" : isBowlingCapable(p) ? "BOWLER" : "BATTER"; };
+  const rating = (id: string) => { const s = player(id).skills.T20; return kind(id) === "BOWLER" ? s.control + s.movement + s.variation : s.timing + s.power + s.defence + s.rotation; };
+  const out = chosen.selection.playerIds.filter((id) => kind(id) === kind(junior)).sort((a, b) => rating(a) - rating(b) || (a < b ? -1 : 1))[0];
+  if (out === undefined) return chosen;
+  const eleven = new Set([...chosen.selection.playerIds.filter((id) => id !== out), junior]);
+  return { ...chosen, selection: selectTieredEleven({ ...side, unavailable: new Set(side.squadIds.filter((id) => !eleven.has(id))) }).selection };
+}
+
 /** One international, played on the window's national roster pack by policy V2 and captain V2, or V3 where `captain` says so (world state V24). With `reviews`, as a world state V27 career plays it. */
 export function simulateInternational(input: Readonly<{
-  internationalPack: StagedRosterPack; model: RosterGameplayModel; calendar: InternationalT20Calendar; fixture: InternationalFixture;
+  internationalPack: StagedRosterPack; model: RosterGameplayModel; calendar: AnyInternationalT20Calendar; fixture: InternationalFixture | InternationalFixtureV2;
   careerState: TieredCareerDayState; manualEntries: readonly ManualUnavailability[]; gameId: string; captain?: TieredInternationalCaptain | undefined;
   positions?: TieredSelectionPositions | undefined; reviews?: TieredReviewPlay | undefined;
+  /** World state V28: the juniors who play this match by right of their place (`juniorPlays`). */
+  juniors?: readonly string[] | undefined;
 }>): InternationalResult {
   const { internationalPack: pack, calendar, fixture } = input;
   const before = input.careerState;
@@ -386,8 +404,12 @@ export function simulateInternational(input: Readonly<{
   const squad = (nationId: string) => pack.world.teams.find((t) => t.teamId === nationId)!.squadIds;
   // Only a club always plays a player; a nation picks on merit.
   const positions = input.positions && { ...input.positions, alwaysPlays: () => false };
-  const host = selectTieredEleven({ teamId: fixture.hostNationId, squadIds: squad(fixture.hostNationId), pack, careerState: before, unavailable, positions });
-  const away = selectTieredEleven({ teamId: fixture.awayNationId, squadIds: squad(fixture.awayNationId), pack, careerState: before, unavailable, positions });
+  const pick = (teamId: string) => {
+    const side = { teamId, squadIds: squad(teamId), pack, careerState: before, positions }, chosen = selectTieredEleven({ ...side, unavailable });
+    const junior = input.juniors?.find((id) => side.squadIds.includes(id) && !unavailable.has(id) && !chosen.selection.playerIds.includes(id));
+    return junior === undefined ? chosen : elevenWithJunior(side, chosen, junior);
+  };
+  const host = pick(fixture.hostNationId), away = pick(fixture.awayNationId);
   const selectedTeams = [host.selection, away.selection] as const;
   const session = playComputerMatch(pack, { gameId: input.gameId, matchId: fixture.matchId, seed: fixture.matchSeed, groundId: fixture.groundId, teams: selectedTeams }, input.model, input.captain, input.reviews);
   const baseline = tieredMatchView(session);

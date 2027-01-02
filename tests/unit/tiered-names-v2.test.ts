@@ -215,6 +215,7 @@ describe("the career page's runtime", () => {
   const runtime = createTieredRuntime({
     worldBytes, manifest, nationBytes, store, ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => `names${++id}`,
     turn, nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
+    realNationBytes: async () => new Uint8Array(read("packages/data/worlds/real-nations-08-01.json")),
     abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
   });
 

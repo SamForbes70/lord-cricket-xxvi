@@ -305,7 +305,7 @@ describe("a world state V27 career", () => {
   it("shows the quirk on every club's player page, and the freak ability only for the user's own", async () => {
     const own = v27.featuredPlayers!.players.find((p) => p.featuredId === "bobby-dazzler")!, runtime = createTieredRuntime({
       worldBytes: file("fictional-tiers-24-01.json"), manifest: JSON.parse(Buffer.from(file("fictional-tiers-24-01.manifest.json")).toString("utf8")), nationBytes: file("fictional-nations-08-01.json"),
-      nameLayerBytes: async (id) => file(`${id}.json`), abilitiesBytes: async () => file("namesake-abilities-24-01.json"),
+      nameLayerBytes: async (id) => file(`${id}.json`), abilitiesBytes: async () => file("namesake-abilities-24-01.json"), realNationBytes: async () => file("real-nations-08-01.json"),
       store: new MemoryTieredWorldStore(), ownerId: "page", now: () => 3_000, isoNow: () => AT, newId: () => "thirteen", turn,
     });
     await runtime.importCareer(await v27CareerFile({ seed: SEED, names: true, controlledTeamId: teamOf(own.playerId) }), () => undefined);

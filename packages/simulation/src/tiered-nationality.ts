@@ -3,10 +3,12 @@ import {
   NATIONALITY_LEDGER_ENTRY_VERSION,
   NationalityLedgerEntrySchema,
   type NationalityLedgerEntry,
+  type AnyNationPack,
   type NationId,
   type NationPack,
 } from "@lcxxvi/contracts/tiered";
 import { createRandomService } from "./determinism.js";
+import { isRealNationPack, realFreeAgentNation } from "./tiered-real-nations.js";
 
 /**
  * Plan step 5, stage 3 part B: the nationality ledger (design, section 4.2), in memory. Nationality never changes and
@@ -70,21 +72,24 @@ export function leanedPlayerNation(
  * With `poolCounts` (each nation's pool at the rollover), each player's nation leans toward nations short of players
  * (`leanedPlayerNation`), and each player given a nation adds one to that nation's count before the next player is
  * drawn. Without it, the stage 3B rule: youth take their club's home nation, generated players the seeded draw.
+ *
+ * On the real nation pack (world state V28) youth always take their club's country, and a free agent's comes from `realFreeAgentNation`.
  */
 export function appendNationalityEntries(
   ledger: readonly NationalityLedgerEntry[],
   created: readonly CreatedPlayer[],
-  context: Readonly<{ nationPack: NationPack; baseSeed: string; seasonNumber: number; poolCounts?: Readonly<Record<string, number>> }>,
+  context: Readonly<{ nationPack: AnyNationPack; baseSeed: string; seasonNumber: number; poolCounts?: Readonly<Record<string, number>> }>,
 ): NationalityLedgerEntry[] {
   const next = [...ledger];
   const known = new Set([...Object.keys(context.nationPack.nationality), ...ledger.map((e) => e.playerId)]);
-  const counts: Record<string, number> | null = context.poolCounts ? { ...context.poolCounts } : null;
+  const real = isRealNationPack(context.nationPack) ? context.nationPack : null;
+  const counts: Record<string, number> | null = context.poolCounts ? { ...context.poolCounts } : real ? Object.fromEntries(real.nations.map((n) => [n.nationId, n.startingClubPlayers])) : null;
   for (const player of [...created].sort((a, b) => compareCodePoints(a.playerId, b.playerId))) {
     if (known.has(player.playerId)) continue;
     const youth = player.source === "YOUTH_PROSPECT" || player.source === "EMERGENCY_YOUTH";
-    const designNation = youth ? context.nationPack.clubHomeNation[player.teamId!] : generatedPlayerNation(context.baseSeed, context.seasonNumber, player.playerId);
+    const designNation = youth ? context.nationPack.clubHomeNation[player.teamId!] : real ? realFreeAgentNation(real, counts!, context.baseSeed, player.playerId) : generatedPlayerNation(context.baseSeed, context.seasonNumber, player.playerId);
     assertNationality(designNation !== undefined, `NO_HOME_NATION:${player.teamId}`);
-    const nationId = counts ? leanedPlayerNation(designNation, counts, context.baseSeed, context.seasonNumber, player.playerId) : designNation;
+    const nationId = counts && !real ? leanedPlayerNation(designNation, counts, context.baseSeed, context.seasonNumber, player.playerId) : designNation;
     if (counts) counts[nationId] = (counts[nationId] ?? 0) + 1;
     next.push(NationalityLedgerEntrySchema.parse({
       ledgerEntryVersion: NATIONALITY_LEDGER_ENTRY_VERSION, sequence: next.length + 1, playerId: player.playerId, nationId, seasonNumber: context.seasonNumber,

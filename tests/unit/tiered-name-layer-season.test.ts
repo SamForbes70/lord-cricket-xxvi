@@ -29,6 +29,8 @@ const listed = new Map<string, string>([...layer.players.map((p) => [p.playerId,
   ...placed.map((p) => [p.playerId, featuredName.get(p.featuredId)!] as const)]);
 const layerNames = new Set(listed.values());
 const ordinary = new Set(layer.createdNames.flatMap((g) => g.given.flatMap((first) => g.family.map((last) => `${first} ${last}`))));
+/** World state V28: home-based players and new free agents are named from their nation's own invented names. */
+const national = new Set(json<{ nations: { given: string[]; family: string[] }[] }>("packages/data/worlds/real-nations-08-01.json").nations.flatMap((n) => n.given.flatMap((first) => n.family.map((last) => `${first} ${last}`))));
 const own = [...world.players, ...world.teams].map((x) => x.name).filter((name) => !layerNames.has(name) && !ordinary.has(name));
 const pattern = new RegExp(`(?<![\\p{L}])(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])`, "gu");
 
@@ -41,7 +43,7 @@ const wrong = (sent: unknown) => {
     if (value === null || typeof value !== "object") return;
     const { playerId, name } = value as { playerId?: unknown; name?: unknown };
     if (typeof playerId === "string" && typeof name === "string") {
-      const right = listed.has(playerId) ? name === listed.get(playerId) : ordinary.has(name);
+      const right = listed.has(playerId) ? name === listed.get(playerId) : playerId.startsWith("home-") ? national.has(name) : ordinary.has(name) || national.has(name);
       if (!right || (shown.get(playerId) ?? name) !== name) out.add(`${playerId}: ${name}`);
       shown.set(playerId, name);
     }
@@ -65,6 +67,7 @@ describe("a season with the default names", () => {
     const runtime = createTieredRuntime({
       worldBytes: new Uint8Array(read("packages/data/worlds/fictional-tiers-24-01.json")), manifest: json("packages/data/worlds/fictional-tiers-24-01.manifest.json"),
       nationBytes: new Uint8Array(read("packages/data/worlds/fictional-nations-08-01.json")), nameLayerBytes: async (id) => new Uint8Array(read(`packages/data/worlds/${id}.json`)),
+      realNationBytes: async () => new Uint8Array(read("packages/data/worlds/real-nations-08-01.json")),
       abilitiesBytes: async () => new Uint8Array(read("packages/data/worlds/namesake-abilities-24-01.json")),
       store, ownerId: "layer-season", now: () => 1_000, isoNow: () => "2027-03-01T00:00:00.000Z", newId: () => "layerseason01",
       turn: () => new Promise<void>((resolve) => realSetTimeout(resolve, 0)),
